@@ -19,6 +19,8 @@ import 'package:tonrail/protocol/commands.dart';
 import 'package:tonrail/protocol/framing.dart';
 import 'package:tonrail/ui/appearance.dart';
 import 'package:tonrail/ui/scope.dart';
+import 'package:tonrail/ui/screens/preset_transfer_screen.dart';
+import 'package:tonrail/ui/screens/setup_screen.dart';
 import 'package:tonrail/ui/screens/splash_screen.dart';
 import 'package:tonrail/ui/theme.dart';
 
@@ -54,6 +56,8 @@ Future<void> _loadFonts() async {
 Future<HeadsetController> _demo({bool connected = true}) async {
   SharedPreferences.setMockInitialValues({});
   final store = await Store.open();
+  await store.dismissSetup();
+  await store.saveFavorites(['preset:rock', 'moment:focus']);
   Appearance.instance = Appearance(store);
   final c = _DemoController(store);
   if (!connected) return c;
@@ -77,8 +81,15 @@ Future<HeadsetController> _demo({bool connected = true}) async {
   return c;
 }
 
-Future<void> _pump(WidgetTester tester, Widget home, HeadsetController c, {ThemeData? theme}) async {
-  tester.view.physicalSize = _size * _ratio;
+Future<void> _pump(
+  WidgetTester tester,
+  Widget home,
+  HeadsetController c, {
+  ThemeData? theme,
+  Size size = _size,
+  double textScale = 1,
+}) async {
+  tester.view.physicalSize = size * _ratio;
   tester.view.devicePixelRatio = _ratio;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -86,7 +97,15 @@ Future<void> _pump(WidgetTester tester, Widget home, HeadsetController c, {Theme
       key: _boundary,
       child: HeadsetScope(
         controller: c,
-        child: MaterialApp(debugShowCheckedModeBanner: false, theme: theme ?? AppTheme.dark(), home: home),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: theme ?? AppTheme.dark(),
+          home: home,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale), disableAnimations: true),
+            child: child!,
+          ),
+        ),
       ),
     ),
   );
@@ -132,12 +151,12 @@ void main() {
     await _pump(tester, const Shell(), c);
     await _shot(tester, 'listen');
 
-    await _scroll(tester, 560);
+    await _scroll(tester, 360);
     await _shot(tester, 'moments');
 
     await _tab(tester, 'Sound');
     await _shot(tester, 'sound');
-    await _scroll(tester, 640);
+    await _scroll(tester, 760);
     await _shot(tester, 'presets');
 
     await _tab(tester, 'Buttons');
@@ -145,11 +164,24 @@ void main() {
 
     await _tab(tester, 'Device');
     await _shot(tester, 'device');
+    await _scroll(tester, 540);
+    await _shot(tester, 'device-library');
 
     await _pump(tester, Shell(key: UniqueKey()), await _demo(), theme: AppTheme.light());
     await _shot(tester, 'listen-light');
 
     await _pump(tester, Shell(key: UniqueKey()), await _demo(connected: false));
     await _shot(tester, 'offline');
+
+    await _pump(tester, Shell(key: UniqueKey()), await _demo(), textScale: 1.3);
+    await _shot(tester, 'listen-large-text');
+
+    await _pump(tester, Shell(key: UniqueKey()), await _demo(), size: const Size(1000, 900));
+    await _shot(tester, 'tablet');
+
+    await _pump(tester, const SetupScreen(), await _demo(connected: false));
+    await _shot(tester, 'setup');
+    await _pump(tester, const PresetTransferScreen(), await _demo());
+    await _shot(tester, 'preset-backup');
   });
 }

@@ -53,17 +53,17 @@ class ButtonsScreen extends StatelessWidget {
           ),
           const LinkBanner(),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Panel(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Center(child: _ButtonDiagram()),
                   const SizedBox(height: 12),
                   Text(
-                    'Choose what each press does. Assignments are saved on the headphones, so they work with any phone.',
-                    style: t.bodySmall?.copyWith(color: s.onSurfaceVariant),
+                    'Your shortcuts, without reaching for your phone. Tap a press below to change its action.',
+                    style: t.bodyMedium?.copyWith(color: s.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -117,6 +117,8 @@ class _GestureRow extends StatelessWidget {
 
     return Semantics(
       button: true,
+      enabled: enabled,
+      onTap: enabled ? () => _pick(context) : null,
       label: '${gesture.button}, ${gesture.gesture}: ${ButtonMap.functions[fn] ?? 'Unknown'}',
       excludeSemantics: true,
       child: InkWell(

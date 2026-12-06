@@ -6,11 +6,20 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../data/preset_exchange.dart';
 import '../data/store.dart';
 import '../protocol/commands.dart';
 import '../protocol/framing.dart';
 
 enum Link { idle, permissions, bluetoothOff, searching, connecting, ready, notFound }
+
+class _EqState {
+  _EqState(this.bands, this.draft, this.master, this.presetId);
+  final List<EqBand> bands;
+  final List<EqBand> draft;
+  final double master;
+  final String? presetId;
+}
 
 class LogLine {
   LogLine(this.dir, this.text) : time = DateTime.now();
@@ -82,6 +91,49 @@ class HeadsetController extends ChangeNotifier {
   List<EqPreset> userPresets;
   List<Moment> moments;
   String? activeMomentId;
+  final _undo = <_EqState>[];
+  final _redo = <_EqState>[];
+  bool _editingGesture = false;
+  bool _gestureRecorded = false;
+  bool eqBusy = false;
+  bool get canUndoEq => isReady && !eqBusy && _undo.isNotEmpty;
+  bool get canRedoEq => isReady && !eqBusy && _redo.isNotEmpty;
+  bool get canEditEq => isReady && !eqBusy;
+
+  bool isFavoritePreset(String id) => store.favorites.contains('preset:$id');
+  bool isFavoriteMoment(String id) => store.favorites.contains('moment:$id');
+
+  Future<void> toggleFavorite(String id, {bool moment = false}) async {
+    final key = '${moment ? 'moment' : 'preset'}:$id';
+    final next = store.favorites.toSet();
+    if (!next.remove(key)) next.add(key);
+    try {
+      await store.saveFavorites(next.toList());
+      notifyListeners();
+    } catch (e) {
+      _log('!', 'save favorite failed: $e');
+      _messages.add('Could not save your favorite. Try again.');
+    }
+  }
+
+  Future<void> dismissSetup() async {
+    try {
+      await store.dismissSetup();
+      notifyListeners();
+    } catch (e) {
+      _log('!', 'save setup preference failed: $e');
+      _messages.add('Could not save your setup preference. Try again.');
+    }
+  }
+
+  Future<int> importPresets(String text) async {
+    final imported = PresetExchange.decode(text, idPrefix: 'u${DateTime.now().microsecondsSinceEpoch}');
+    final next = [...userPresets, ...imported];
+    await store.importPresets(next);
+    userPresets = next;
+    notifyListeners();
+    return imported.length;
+  }
 
   bool get isReady => link == Link.ready;
 
@@ -584,9 +636,68 @@ class HeadsetController extends ChangeNotifier {
     return peak > 8 ? 8 - peak : 0;
   }
 
-  Future<void> applyPreset(EqPreset p) async {
+  _EqState _eqState() => _EqState(List.of(eqBands), List.of(draft), eqMaster, activePresetId);
+
+  void beginEqGesture() {
+    _editingGesture = true;
+    _gestureRecorded = false;
+  }
+
+  void endEqGesture() {
+    _editingGesture = false;
+    _gestureRecorded = false;
+  }
+
+  void _recordEq() {
+    if (_editingGesture && _gestureRecorded) return;
+    _undo.add(_eqState());
+    if (_undo.length > 50) _undo.removeAt(0);
+    _redo.clear();
+    _gestureRecorded = true;
+  }
+
+  void _restoreEq(_EqState state) {
+    eqBands = state.bands;
+    draft = state.draft;
+    eqMaster = state.master;
+    activePresetId = presetById(state.presetId)?.id;
+    activeMomentId = null;
+    store.activePresetId = activePresetId;
+    store.draftBands = draft;
+  }
+
+  Future<void> undoEq() => _travelEq(_undo, _redo);
+  Future<void> redoEq() => _travelEq(_redo, _undo);
+
+  Future<void> _travelEq(List<_EqState> from, List<_EqState> to) async {
+    if (!canEditEq || from.isEmpty) return;
+    endEqGesture();
     _eqDebounce?.cancel();
-    final prev = (eqBands, eqMaster, activePresetId);
+    final previous = _eqState();
+    final target = from.last;
+    final preset = presetById(target.presetId);
+    final master = preset?.factory == true ? target.master : _masterFor(target.bands);
+    eqBusy = true;
+    notifyListeners();
+    final ok = await _apply(HeadsetProtocol.eq(target.bands, master, v2: eqV2));
+    if (ok) {
+      from.removeLast();
+      to.add(previous);
+      _restoreEq(target);
+      eqMaster = master;
+    } else {
+      _fail('restore the EQ change');
+    }
+    eqBusy = false;
+    notifyListeners();
+  }
+
+  Future<void> applyPreset(EqPreset p) async {
+    if (!canEditEq) return;
+    endEqGesture();
+    _eqDebounce?.cancel();
+    final prev = _eqState();
+    eqBusy = true;
     activePresetId = p.id;
     activeMomentId = null;
     store.activePresetId = p.id;
@@ -595,25 +706,32 @@ class HeadsetController extends ChangeNotifier {
     if (!p.factory) draft = p.bands;
     notifyListeners();
     if (!await _apply(HeadsetProtocol.eq(eqBands, eqMaster, v2: eqV2))) {
-      eqBands = prev.$1;
-      eqMaster = prev.$2;
-      activePresetId = prev.$3;
-      store.activePresetId = activePresetId;
-      notifyListeners();
+      _restoreEq(prev);
       _fail('apply the sound preset');
+    } else {
+      _undo.add(prev);
+      if (_undo.length > 50) _undo.removeAt(0);
+      _redo.clear();
+      if (!p.factory) store.draftBands = draft;
     }
+    eqBusy = false;
+    notifyListeners();
   }
 
   /// Live editing of the 10-band custom curve; sends are debounced.
   void editBand(int index, double gain) {
+    if (eqBusy) return;
     final base = (eqBands.length == 10) ? eqBands : draft;
-    final g = (gain * 2).round() / 2;
+    final g = ((gain * 2).round() / 2).clamp(Eq.minGain, Eq.maxGain);
+    if (base[index].gain == g && activePresetId == null) return;
+    _recordEq();
     draft = [
       for (var i = 0; i < base.length; i++)
         i == index ? base[i].copyWith(gain: g.clamp(Eq.minGain, Eq.maxGain)) : base[i],
     ];
     // Any edit becomes an unsaved curve until the user saves it.
     activePresetId = null;
+    activeMomentId = null;
     store.activePresetId = null;
     eqBands = draft;
     store.draftBands = draft;
@@ -623,8 +741,11 @@ class HeadsetController extends ChangeNotifier {
 
   /// Replaces the whole 10-band custom curve at once (tone macros, undo).
   void setBands(List<EqBand> bands) {
+    if (eqBusy) return;
+    _recordEq();
     draft = [for (final b in bands) b.copyWith(gain: ((b.gain * 2).round() / 2).clamp(Eq.minGain, Eq.maxGain))];
     activePresetId = null;
+    activeMomentId = null;
     store.activePresetId = null;
     eqBands = draft;
     store.draftBands = draft;
@@ -633,26 +754,22 @@ class HeadsetController extends ChangeNotifier {
   }
 
   void resetDraft() {
-    draft = Eq.flatBands();
-    eqBands = draft;
-    activePresetId = null;
-    store.activePresetId = null;
-    store.draftBands = draft;
-    _queueEq(draft);
-    notifyListeners();
+    setBands(Eq.flatBands());
   }
 
   void _queueEq(List<EqBand> bands) {
     _eqDebounce?.cancel();
+    eqMaster = _masterFor(bands);
     _eqDebounce = Timer(const Duration(milliseconds: 180), () async {
-      eqMaster = _masterFor(bands);
-      notifyListeners();
-      await send(HeadsetProtocol.eq(bands, eqMaster, v2: eqV2));
+      if (!await _apply(HeadsetProtocol.eq(bands, _masterFor(bands), v2: eqV2))) {
+        _fail('apply the EQ change');
+      }
     });
   }
 
   /// Hold-to-compare: temporarily play flat, then restore the current curve.
   Future<void> compare(bool flat) async {
+    if (!canEditEq) return;
     _eqDebounce?.cancel();
     if (flat) {
       await send(HeadsetProtocol.eq(Eq.flatBands(), 0, v2: eqV2));
@@ -662,7 +779,7 @@ class HeadsetController extends ChangeNotifier {
   }
 
   EqPreset savePreset(String name) {
-    final p = EqPreset(id: 'u${DateTime.now().millisecondsSinceEpoch}', name: name, bands: List.of(draft));
+    final p = EqPreset(id: 'u${DateTime.now().microsecondsSinceEpoch}', name: name, bands: List.of(draft));
     userPresets = [...userPresets, p];
     store.userPresets = userPresets;
     activePresetId = p.id;

@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/eq_editor.dart';
 import '../widgets/panel.dart';
+import 'preset_transfer_screen.dart';
 
 /// Bands moved together by the quick tone controls.
 const _toneGroups = <(String, String, List<int>)>[
@@ -23,9 +24,44 @@ class SoundScreen extends StatefulWidget {
   State<SoundScreen> createState() => _SoundScreenState();
 }
 
-class _SoundScreenState extends State<SoundScreen> {
+class _SoundScreenState extends State<SoundScreen> with WidgetsBindingObserver {
   int _band = 3;
   bool _comparing = false;
+  String _search = '';
+  String _filter = 'All';
+  HeadsetController? _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _controller = HeadsetScope.read(context);
+    if (!TickerMode.valuesOf(context).enabled) _endComparison(rebuild: false);
+  }
+
+  void _endComparison({bool rebuild = true}) {
+    if (!_comparing) return;
+    _comparing = false;
+    _controller?.compare(false);
+    if (rebuild && mounted) setState(() {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _endComparison();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _endComparison(rebuild: false);
+    super.dispose();
+  }
 
   List<EqBand> _handles(HeadsetController c) {
     final active = c.presetById(c.activePresetId);
@@ -34,18 +70,13 @@ class _SoundScreenState extends State<SoundScreen> {
   }
 
   void _startFlat(BuildContext context, HeadsetController c) {
-    final prevPreset = c.presetById(c.activePresetId);
-    final prevBands = _handles(c);
     c.resetDraft();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: const Text('Curve set flat'),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () => prevPreset != null ? c.applyPreset(prevPreset) : c.setBands(prevBands),
-          ),
+          action: SnackBarAction(label: 'Undo', onPressed: c.undoEq),
         ),
       );
   }
@@ -60,6 +91,16 @@ class _SoundScreenState extends State<SoundScreen> {
     final handles = _handles(c);
     final band = handles[_band.clamp(0, handles.length - 1)];
     final unsaved = active == null;
+    final editable = c.canEditEq && !_comparing;
+    final filtered = c.allPresets.where((p) {
+      final matches = p.name.toLowerCase().contains(_search.toLowerCase().trim());
+      return matches &&
+          switch (_filter) {
+            'Yours' => !p.factory,
+            'Favorites' => c.isFavoritePreset(p.id),
+            _ => true,
+          };
+    }).toList();
 
     return SafeArea(
       bottom: false,
@@ -83,11 +124,16 @@ class _SoundScreenState extends State<SoundScreen> {
               ],
             ),
             trailing: [
+              IconButton(
+                tooltip: 'Preset backup & sharing',
+                onPressed: () => openPresetTransfer(context),
+                icon: const Icon(Icons.import_export_rounded),
+              ),
               if (unsaved)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: OutlinedButton.icon(
-                    onPressed: () => _savePreset(context, c),
+                    onPressed: c.eqBusy ? null : () => _savePreset(context, c),
                     icon: const Icon(Icons.bookmark_add_outlined, size: 18),
                     label: const Text('Save'),
                   ),
@@ -106,7 +152,7 @@ class _SoundScreenState extends State<SoundScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Row(
                       children: [
-                        const Expanded(child: Legend('Equalizer')),
+                        Expanded(child: Text('Equalizer', style: t.titleMedium)),
                         if (c.eqMaster < 0)
                           Tooltip(
                             message: 'Output is lowered so boosted bands don’t distort.',
@@ -116,12 +162,31 @@ class _SoundScreenState extends State<SoundScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Undo EQ change',
+                        onPressed: c.canUndoEq && !_comparing ? c.undoEq : null,
+                        icon: const Icon(Icons.undo_rounded),
+                      ),
+                      IconButton(
+                        tooltip: 'Redo EQ change',
+                        onPressed: c.canRedoEq && !_comparing ? c.redoEq : null,
+                        icon: const Icon(Icons.redo_rounded),
+                      ),
+                      const Spacer(),
+                      Text('10-band tuning', style: t.bodySmall?.copyWith(color: s.onSurfaceVariant)),
+                      const SizedBox(width: 8),
+                    ],
+                  ),
                   EqEditor(
                     curve: _comparing ? Eq.flatBands() : c.eqBands,
                     handles: handles,
                     handlesLive: !factoryPlaying,
                     selected: _band,
-                    enabled: c.isReady,
+                    enabled: editable,
+                    onChangeStart: c.beginEqGesture,
+                    onChangeEnd: c.endEqGesture,
                     onSelect: (i) => setState(() => _band = i),
                     onChanged: c.editBand,
                     onReset: (i) {
@@ -148,7 +213,7 @@ class _SoundScreenState extends State<SoundScreen> {
                     },
                   ),
                   const SizedBox(height: 10),
-                  _FineTune(band: band, enabled: c.isReady, onStep: (d) => c.editBand(_band, band.gain + d)),
+                  _FineTune(band: band, enabled: editable, onStep: (d) => c.editBand(_band, band.gain + d)),
                 ],
               ),
             ),
@@ -159,7 +224,7 @@ class _SoundScreenState extends State<SoundScreen> {
               children: [
                 Expanded(
                   child: _HoldToCompare(
-                    enabled: c.isReady,
+                    enabled: c.canEditEq,
                     comparing: _comparing,
                     onChanged: (v) {
                       setState(() => _comparing = v);
@@ -170,7 +235,7 @@ class _SoundScreenState extends State<SoundScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: c.isReady ? () => _startFlat(context, c) : null,
+                    onPressed: editable ? () => _startFlat(context, c) : null,
                     icon: const Icon(Icons.horizontal_rule_rounded, size: 20),
                     label: const Text('Start flat'),
                   ),
@@ -191,8 +256,10 @@ class _SoundScreenState extends State<SoundScreen> {
                       hint: g.$2,
                       indices: g.$3,
                       bands: handles,
-                      enabled: c.isReady,
+                      enabled: editable,
                       onChanged: c.setBands,
+                      onChangeStart: c.beginEqGesture,
+                      onChangeEnd: c.endEqGesture,
                     ),
                   ],
                 ],
@@ -200,36 +267,59 @@ class _SoundScreenState extends State<SoundScreen> {
             ),
           ),
           PanelSection(
-            legend: 'Tuned by the maker',
-            child: _PresetGrid(
-              presets: Eq.factoryPresets,
-              activeId: c.activePresetId,
-              enabled: c.isReady,
-              onTap: c.applyPreset,
-            ),
-          ),
-          PanelSection(
-            legend: 'Your presets',
-            trailing: c.userPresets.isEmpty
-                ? null
-                : Padding(padding: const EdgeInsets.only(right: 4), child: Legend('${c.userPresets.length} saved')),
-            child: c.userPresets.isEmpty
-                ? Panel(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Icon(Icons.bookmark_border_rounded, color: s.onSurfaceVariant),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Text(
-                            'Shape the curve above, then tap Save. Presets live on this phone and can be renamed or deleted any time.',
-                            style: t.bodyMedium?.copyWith(color: s.onSurfaceVariant),
-                          ),
-                        ),
-                      ],
+            legend: 'Preset library',
+            trailing: Text('${c.userPresets.length} saved', style: t.bodySmall),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  decoration: const InputDecoration(hintText: 'Search presets', prefixIcon: Icon(Icons.search_rounded)),
+                  onChanged: (value) => setState(() => _search = value),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final filter in ['All', 'Yours', 'Favorites'])
+                      ChoiceChip(
+                        label: Text(filter),
+                        selected: _filter == filter,
+                        onSelected: (_) => setState(() => _filter = filter),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (filtered.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Text(
+                      _search.isNotEmpty
+                          ? 'No matching presets. Try another name.'
+                          : _filter == 'Favorites'
+                          ? 'Star a preset to find it here and on Listen.'
+                          : 'Shape the curve above, then tap Save to create your first preset.',
+                      style: t.bodyMedium?.copyWith(color: s.onSurfaceVariant),
                     ),
                   )
-                : PanelGroup(children: [for (final p in c.userPresets) _UserPresetRow(preset: p)]),
+                else ...[
+                  if (filtered.any((p) => p.factory))
+                    _PresetGrid(
+                      presets: filtered.where((p) => p.factory).toList(),
+                      activeId: c.activePresetId,
+                      enabled: editable,
+                      onTap: c.applyPreset,
+                    ),
+                  if (filtered.any((p) => !p.factory)) ...[
+                    const SizedBox(height: 12),
+                    PanelGroup(
+                      children: [
+                        for (final p in filtered.where((p) => !p.factory)) _UserPresetRow(preset: p, enabled: editable),
+                      ],
+                    ),
+                  ],
+                ],
+              ],
+            ),
           ),
           PanelSection(
             legend: 'Balance',
@@ -273,61 +363,69 @@ class _BandStrip extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return SizedBox(
       height: 72,
-      child: Row(
-        children: [
-          for (var i = 0; i < bands.length; i++)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: i == selected,
-                label: '${formatFreq(bands[i].freq)}, ${formatDb(bands[i].gain)}',
-                excludeSemantics: true,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppTheme.radius),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < bands.length; i++)
+              SizedBox(
+                width: 52,
+                child: Semantics(
+                  button: true,
                   onTap: () => onSelect(i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                    decoration: BoxDecoration(
-                      color: i == selected ? s.surfaceContainerHighest : Colors.transparent,
-                      borderRadius: BorderRadius.circular(AppTheme.radius),
-                      border: Border.all(color: i == selected ? s.outline : Colors.transparent),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: CustomPaint(
-                              size: const Size(6, double.infinity),
-                              painter: _MeterPainter(
-                                gain: bands[i].gain,
-                                on: live ? (i == selected ? s.primary : s.onSurface) : s.outline,
-                                track: s.outlineVariant,
+                  enabled: true,
+                  selected: i == selected,
+                  label: '${formatFreq(bands[i].freq)}, ${formatDb(bands[i].gain)}',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppTheme.radius),
+                    onTap: () => onSelect(i),
+                    child: AnimatedContainer(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
+                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                      decoration: BoxDecoration(
+                        color: i == selected ? s.surfaceContainerHighest : Colors.transparent,
+                        borderRadius: BorderRadius.circular(AppTheme.radius),
+                        border: Border.all(color: i == selected ? s.outline : Colors.transparent),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: CustomPaint(
+                                size: const Size(6, double.infinity),
+                                painter: _MeterPainter(
+                                  gain: bands[i].gain,
+                                  on: live ? (i == selected ? s.primary : s.onSurface) : s.outline,
+                                  track: s.outlineVariant,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          child: Text(
-                            formatFreqShort(bands[i].freq),
-                            style: t.labelSmall?.copyWith(
-                              letterSpacing: 0,
-                              fontFeatures: tabular,
-                              color: i == selected ? s.onSurface : s.onSurfaceVariant,
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            child: Text(
+                              formatFreqShort(bands[i].freq),
+                              style: t.labelSmall?.copyWith(
+                                letterSpacing: 0,
+                                fontFeatures: tabular,
+                                color: i == selected ? s.onSurface : s.onSurfaceVariant,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                      ],
+                          const SizedBox(height: 6),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -469,6 +567,8 @@ class _ToneControl extends StatefulWidget {
     required this.bands,
     required this.enabled,
     required this.onChanged,
+    required this.onChangeStart,
+    required this.onChangeEnd,
   });
 
   final String label;
@@ -477,6 +577,8 @@ class _ToneControl extends StatefulWidget {
   final List<EqBand> bands;
   final bool enabled;
   final ValueChanged<List<EqBand>> onChanged;
+  final VoidCallback onChangeStart;
+  final VoidCallback onChangeEnd;
 
   @override
   State<_ToneControl> createState() => _ToneControlState();
@@ -533,10 +635,13 @@ class _ToneControlState extends State<_ToneControl> {
                 divisions: 24,
                 label: formatDb(value),
                 onChangeStart: widget.enabled
-                    ? (v) => setState(() {
-                        _base = List.of(widget.bands);
-                        _drag = v;
-                      })
+                    ? (v) {
+                        widget.onChangeStart();
+                        setState(() {
+                          _base = List.of(widget.bands);
+                          _drag = v;
+                        });
+                      }
                     : null,
                 onChanged: widget.enabled
                     ? (v) {
@@ -545,10 +650,13 @@ class _ToneControlState extends State<_ToneControl> {
                         _apply(v);
                       }
                     : null,
-                onChangeEnd: (_) => setState(() {
-                  _base = null;
-                  _drag = null;
-                }),
+                onChangeEnd: (_) {
+                  widget.onChangeEnd();
+                  setState(() {
+                    _base = null;
+                    _drag = null;
+                  });
+                },
               ),
             ),
           ),
@@ -567,64 +675,99 @@ class _ToneControlState extends State<_ToneControl> {
   }
 }
 
-class _HoldToCompare extends StatelessWidget {
+class _HoldToCompare extends StatefulWidget {
   const _HoldToCompare({required this.enabled, required this.comparing, required this.onChanged});
   final bool enabled;
   final bool comparing;
   final ValueChanged<bool> onChanged;
 
   @override
+  State<_HoldToCompare> createState() => _HoldToCompareState();
+}
+
+class _HoldToCompareState extends State<_HoldToCompare> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
+    final enabled = widget.enabled;
+    final comparing = widget.comparing;
+    final onChanged = widget.onChanged;
     final s = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
     return Semantics(
       button: true,
-      label: 'Hold to hear the sound without equalizer',
-      child: Listener(
-        onPointerDown: enabled
-            ? (_) {
-                HapticFeedback.lightImpact();
-                onChanged(true);
-              }
-            : null,
-        onPointerUp: (_) {
-          if (comparing) onChanged(false);
+      enabled: enabled,
+      toggled: comparing,
+      label: 'Compare with flat EQ',
+      value: comparing ? 'Playing flat' : 'Playing your EQ',
+      hint: 'Activate to switch. Activate again to restore your EQ.',
+      onTap: enabled ? () => onChanged(!comparing) : null,
+      excludeSemantics: true,
+      child: FocusableActionDetector(
+        enabled: enabled,
+        onShowFocusHighlight: (value) => setState(() => _focused = value),
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
         },
-        onPointerCancel: (_) {
-          if (comparing) onChanged(false);
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          height: 48,
-          decoration: BoxDecoration(
-            color: comparing ? s.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppTheme.radius),
-            border: Border.all(color: comparing ? s.primary : s.outlineVariant),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              if (enabled) onChanged(!comparing);
+              return null;
+            },
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                comparing ? Icons.hearing_rounded : Icons.compare_arrows_rounded,
-                size: 20,
-                color: !enabled
-                    ? s.onSurface.withValues(alpha: 0.38)
-                    : comparing
-                    ? s.onPrimary
-                    : s.onSurface,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                comparing ? 'Playing flat' : 'Hold to compare',
-                style: t.labelLarge?.copyWith(
+        },
+        child: Listener(
+          onPointerDown: enabled
+              ? (_) {
+                  HapticFeedback.lightImpact();
+                  onChanged(true);
+                }
+              : null,
+          onPointerUp: (_) {
+            if (comparing) onChanged(false);
+          },
+          onPointerCancel: (_) {
+            if (comparing) onChanged(false);
+          },
+          child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 160),
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+            decoration: BoxDecoration(
+              color: comparing ? s.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppTheme.radius),
+              border: Border.all(color: comparing || _focused ? s.primary : s.outlineVariant, width: _focused ? 2 : 1),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  comparing ? Icons.hearing_rounded : Icons.compare_arrows_rounded,
+                  size: 20,
                   color: !enabled
                       ? s.onSurface.withValues(alpha: 0.38)
                       : comparing
                       ? s.onPrimary
                       : s.onSurface,
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    comparing ? 'Playing flat' : 'Hold to compare',
+                    style: t.labelLarge?.copyWith(
+                      color: !enabled
+                          ? s.onSurface.withValues(alpha: 0.38)
+                          : comparing
+                          ? s.onPrimary
+                          : s.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -644,7 +787,7 @@ class _PresetGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         const gap = 8.0;
-        final cols = box.maxWidth > 520 ? 4 : 3;
+        final cols = box.maxWidth > 520 ? 3 : 2;
         final w = (box.maxWidth - gap * (cols - 1)) / cols;
         return Wrap(
           spacing: gap,
@@ -679,13 +822,13 @@ class _PresetKey extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = HeadsetScope.of(context);
     final s = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
     return Semantics(
       button: true,
       selected: selected,
       label: preset.name,
-      excludeSemantics: true,
       child: Material(
         color: selected ? s.surfaceContainerHigh : s.surfaceContainerLow,
         shape: RoundedRectangleBorder(
@@ -710,7 +853,14 @@ class _PresetKey extends StatelessWidget {
                         style: t.labelLarge?.copyWith(color: enabled ? s.onSurface : s.onSurfaceVariant),
                       ),
                     ),
-                    Detent(on: selected, enabled: enabled, size: 7),
+                    IconButton(
+                      tooltip: c.isFavoritePreset(preset.id) ? 'Unfavorite ${preset.name}' : 'Favorite ${preset.name}',
+                      onPressed: () => c.toggleFavorite(preset.id),
+                      icon: Icon(
+                        c.isFavoritePreset(preset.id) ? Icons.star_rounded : Icons.star_border_rounded,
+                        size: 20,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -730,8 +880,9 @@ class _PresetKey extends StatelessWidget {
 }
 
 class _UserPresetRow extends StatelessWidget {
-  const _UserPresetRow({required this.preset});
+  const _UserPresetRow({required this.preset, required this.enabled});
   final EqPreset preset;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -740,7 +891,7 @@ class _UserPresetRow extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final selected = c.activePresetId == preset.id;
     return InkWell(
-      onTap: c.isReady
+      onTap: enabled
           ? () {
               HapticFeedback.selectionClick();
               c.applyPreset(preset);
@@ -762,7 +913,11 @@ class _UserPresetRow extends StatelessWidget {
                   style: t.bodyLarge?.copyWith(fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
                 ),
               ),
-              CurveThumb(bands: preset.bands, color: selected ? s.primary : s.onSurfaceVariant, width: 64),
+              IconButton(
+                tooltip: c.isFavoritePreset(preset.id) ? 'Unfavorite ${preset.name}' : 'Favorite ${preset.name}',
+                onPressed: () => c.toggleFavorite(preset.id),
+                icon: Icon(c.isFavoritePreset(preset.id) ? Icons.star_rounded : Icons.star_border_rounded, size: 20),
+              ),
               PopupMenuButton<String>(
                 tooltip: 'Preset options',
                 icon: Icon(Icons.more_vert_rounded, color: s.onSurfaceVariant),
@@ -770,6 +925,8 @@ class _UserPresetRow extends StatelessWidget {
                   if (v == 'rename') {
                     final name = await promptText(context, title: 'Rename preset', label: 'Name', initial: preset.name);
                     if (name != null && name.isNotEmpty) c.renamePreset(preset.id, name);
+                  } else if (v == 'share') {
+                    openPresetTransfer(context, preset: preset);
                   } else if (v == 'delete') {
                     c.deletePreset(preset.id);
                     if (!context.mounted) return;
@@ -780,6 +937,7 @@ class _UserPresetRow extends StatelessWidget {
                 },
                 itemBuilder: (_) => const [
                   PopupMenuItem(value: 'rename', child: Text('Rename')),
+                  PopupMenuItem(value: 'share', child: Text('Export preset')),
                   PopupMenuItem(value: 'delete', child: Text('Delete')),
                 ],
               ),

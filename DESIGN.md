@@ -1,41 +1,50 @@
 ---
 name: Tonrail
-description: The headphones' remote as a precise anthracite audio panel; few controls, each exact.
+description: The Listening Room — an open headphone remote in slate, frost blue and clear white.
 colors:
-  signal-orange: "#EE6A24"
-  signal-orange-ink: "#1A0D05"
-  signal-orange-wash: "#3A2214"
-  signal-orange-deep: "#B6461A"
-  running-green: "#74B884"
-  running-green-deep: "#2F7A42"
-  fault-coral: "#FF8B7A"
-  fault-red: "#B3261E"
-  fault-ink: "#3B0A04"
-  anthracite-ground: "#1E1F1F"
-  recess: "#171818"
-  panel-face: "#262727"
-  panel-raised: "#2B2C2C"
-  key-high: "#333434"
-  key-top: "#3C3D3D"
-  hairline: "#404141"
-  rule-grey: "#6E6A63"
-  warm-grey-legend: "#B0ABA2"
-  bone-ink: "#ECE8E1"
-  graphite: "#292927"
-  enclosure-tile: "#1C1C1B"
-  slider-metal: "#8E8A82"
-  paper-ground: "#E8E5DE"
-  paper-face: "#EFEDE8"
-  paper-hairline: "#D2CEC5"
-  paper-legend: "#5A564F"
-  paper-ink: "#1C1C1B"
+  primary: "#B9D8ED"
+  on-primary: "#102C3D"
+  primary-container: "#2C485C"
+  ground: "#151E28"
+  recess: "#101923"
+  plane: "#1C2935"
+  field: "#223140"
+  raised: "#2B3B4A"
+  key: "#354756"
+  ink: "#EAF1F6"
+  muted: "#AFBFCC"
+  outline: "#8296A6"
+  divider: "#3A4B5A"
+  connected: "#74B884"
+  error: "#FF8B7A"
+  primary-light: "#285C7A"
+  on-primary-light: "#FFFFFF"
+  primary-container-light: "#D5E8F5"
+  ground-light: "#F2F5F7"
+  recess-light: "#E9EFF4"
+  plane-light: "#FFFFFF"
+  field-light: "#E7EEF3"
+  raised-light: "#DFE8EF"
+  key-light: "#D6E2EA"
+  ink-light: "#17232D"
+  muted-light: "#4E6373"
+  outline-light: "#718797"
+  divider-light: "#C9D6E0"
+  connected-light: "#2F7A42"
+  error-light: "#B3261E"
 typography:
   headline:
     fontFamily: "Archivo, sans-serif"
-    fontSize: "28px"
+    fontSize: "32px"
     fontWeight: 600
+    lineHeight: "40px"
+    letterSpacing: "-0.6px"
+  headline-medium:
+    fontFamily: "Archivo, sans-serif"
+    fontSize: "28px"
+    fontWeight: 500
     lineHeight: "36px"
-    letterSpacing: "-0.5px"
+    letterSpacing: "-0.7px"
   headline-small:
     fontFamily: "Archivo, sans-serif"
     fontSize: "24px"
@@ -48,17 +57,23 @@ typography:
     fontWeight: 600
     lineHeight: "28px"
     letterSpacing: "-0.2px"
-  title-small:
+  section:
     fontFamily: "Archivo, sans-serif"
-    fontSize: "14px"
+    fontSize: "16px"
     fontWeight: 600
-    lineHeight: "20px"
+    lineHeight: "24px"
     letterSpacing: "0px"
   body:
     fontFamily: "Archivo, sans-serif"
     fontSize: "16px"
     fontWeight: 400
     lineHeight: "24px"
+    letterSpacing: "0.1px"
+  body-medium:
+    fontFamily: "Archivo, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: "20px"
     letterSpacing: "0.1px"
   body-small:
     fontFamily: "Archivo, sans-serif"
@@ -72,306 +87,196 @@ typography:
     fontWeight: 600
     lineHeight: "20px"
     letterSpacing: "0.3px"
-  legend:
+  label-small:
     fontFamily: "Archivo, sans-serif"
     fontSize: "11px"
     fontWeight: 600
     lineHeight: "16px"
-    letterSpacing: "1.4px"
-  readout:
-    fontFamily: "Archivo, sans-serif"
-    fontSize: "28px"
-    fontWeight: 600
-    lineHeight: 1
-    letterSpacing: "-0.5px"
-    fontFeature: "tnum"
+    letterSpacing: "0.3px"
 rounded:
-  cell: "1px"
-  key: "12px"
-  field: "14px"
-  panel: "16px"
-  dialog: "20px"
-  sheet: "22px"
-  stadium: "9999px"
+  control: "16px"
+  scene: "18px"
+  selector-track: "20px"
+  plane: "24px"
+  dialog: "28px"
+  sheet: "30px"
 spacing:
-  hair: "2px"
   xs: "4px"
+  label-gap: "6px"
   sm: "8px"
   key-gap: "10px"
   md: "12px"
   icon-gap: "14px"
   gutter: "16px"
-  header-x: "20px"
-  sheet-x: "24px"
+  lg: "24px"
   section: "28px"
+  bottom: "32px"
 components:
   button-primary:
-    backgroundColor: "{colors.bone-ink}"
-    textColor: "{colors.paper-ink}"
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
     typography: "{typography.label}"
-    rounded: "{rounded.key}"
+    rounded: "{rounded.control}"
     padding: "14px 18px"
-    height: "52px"
-  button-primary-light:
-    backgroundColor: "{colors.graphite}"
-    textColor: "{colors.bone-ink}"
-    rounded: "{rounded.key}"
-  button-primary-disabled:
-    backgroundColor: "{colors.key-high}"
-    rounded: "{rounded.key}"
   button-outlined:
     backgroundColor: "transparent"
-    textColor: "{colors.bone-ink}"
+    textColor: "{colors.ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.key}"
+    rounded: "{rounded.control}"
     padding: "14px 16px"
-    height: "52px"
   button-text:
     backgroundColor: "transparent"
-    textColor: "{colors.bone-ink}"
+    textColor: "{colors.ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.key}"
-    height: "52px"
-  button-destructive:
-    backgroundColor: "{colors.fault-coral}"
-    textColor: "{colors.fault-ink}"
-    rounded: "{rounded.key}"
+    rounded: "{rounded.control}"
   panel:
-    backgroundColor: "{colors.panel-face}"
-    rounded: "{rounded.panel}"
-  panel-row:
-    textColor: "{colors.bone-ink}"
-    typography: "{typography.body}"
-    padding: "12px 12px 12px 16px"
-    height: "64px"
-  slide-switch-track:
-    backgroundColor: "{colors.recess}"
-    rounded: "{rounded.panel}"
-    padding: "4px"
-    height: "56px"
-  slide-switch-thumb:
-    backgroundColor: "{colors.key-top}"
-    textColor: "{colors.bone-ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.key}"
-  scene-key:
-    backgroundColor: "{colors.recess}"
-    textColor: "{colors.bone-ink}"
-    rounded: "{rounded.field}"
-    padding: "10px 10px 10px 12px"
-    height: "84px"
-  scene-key-selected:
-    backgroundColor: "{colors.key-top}"
-    textColor: "{colors.bone-ink}"
-    rounded: "{rounded.field}"
-  moment-key:
-    backgroundColor: "{colors.panel-face}"
-    textColor: "{colors.bone-ink}"
-    typography: "{typography.title-small}"
-    rounded: "{rounded.panel}"
-    padding: "14px 12px 12px 14px"
-    width: "156px"
-  moment-key-active:
-    backgroundColor: "{colors.key-high}"
-    textColor: "{colors.bone-ink}"
-    rounded: "{rounded.panel}"
-  icon-tile:
-    backgroundColor: "{colors.key-top}"
-    textColor: "{colors.bone-ink}"
-    rounded: "{rounded.key}"
-    size: "40px"
-  chip-selected:
-    backgroundColor: "{colors.signal-orange}"
-    textColor: "{colors.signal-orange-ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.key}"
+    backgroundColor: "{colors.plane}"
+    rounded: "{rounded.plane}"
   input:
-    backgroundColor: "{colors.panel-raised}"
-    textColor: "{colors.bone-ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.key}"
-  nav-bar:
-    backgroundColor: "{colors.panel-face}"
-    textColor: "{colors.warm-grey-legend}"
+    backgroundColor: "{colors.field}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+  chip-selected:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.label}"
+    rounded: "{rounded.control}"
+    padding: "10px 6px"
+  selector-track:
+    backgroundColor: "{colors.recess}"
+    rounded: "{rounded.selector-track}"
+    padding: "4px"
+  selector-thumb:
+    backgroundColor: "{colors.primary-container}"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.control}"
+  navigation:
+    backgroundColor: "{colors.plane}"
+    textColor: "{colors.muted}"
     height: "76px"
-  nav-indicator:
-    backgroundColor: "{colors.signal-orange-wash}"
-    textColor: "{colors.signal-orange}"
-    rounded: "{rounded.stadium}"
-  snackbar:
-    backgroundColor: "{colors.bone-ink}"
-    textColor: "{colors.paper-ink}"
-    rounded: "{rounded.field}"
 ---
 
 # Design System: Tonrail
 
 ## Overview
 
-**Creative North Star: "The Regie Panel"**
+**Creative North Star: "The Listening Room"**
 
-The app is the headphones' remote, built as the front panel of a piece of hi-fi in the Braun Regie / Atelier lineage: a matte anthracite enclosure, warm-grey printed legends, and controls that each do one exact thing. The dark theme is the product; the light theme is the same panel in warm paper, with the same roles and the same restraint. Material 3 governs structure (navigation bar, sheets, dialogs, switches, list rows), and the panel world dresses it: tonal surfaces, hairline edges, tracked-caps legends, physical state marks.
+An open, one-handed headphone remote: slate grounds, broad tonal planes, frost-blue controls and clear white light-mode surfaces. Archivo, native Material 3 affordances and explicit connection feedback keep the interface calm and direct. This code-led original replaces the anthracite/orange Regie panel; it is not a comp or catalog-board reproduction.
 
-Density is calm and one-handed. A screen is a stack of legend-plus-panel sections on a 16dp gutter. The primary selector is a detented slide switch, not a segmented button; state reads as a lit, hairline or struck mark; the noise mode shows as a perforated grille of dots that draws inward or spreads outward. The build softened the original square shoulders into 12dp keys and 16dp panels, lifted the ground from near-black to a mid anthracite, gave the navigation a stadium indicator, set row icons in rounded tiles, and puts a drawn (never photographed) headphone on the Listen header. Those choices are now the system. Actions are neutral; orange is spent only on what is currently on.
+The build retains the independent Tonrail identity, generic drawn headphones, dark default and supported light theme. Its existing orange grille logo remains an identity asset, not the UI's primary accent. Acoustic paths replace the old animated noise grille; perforations still belong to the logo, headphone illustration and EQ reference grid.
 
 **Key Characteristics:**
-- Mid-anthracite tonal ladder; depth by surface step and 1dp hairline, not shadow.
-- One signal orange for "active", one running green for "connected"; actions stay neutral.
-- One grotesque (Archivo) in every role; small legends in tracked caps.
-- Perforated dot grilles as the signature texture: the noise field, EQ reference rows, the launcher mark, the cup grilles.
-- Physical state marks: detents on switch positions and lists, a lit edge on selected keys.
+- Broad, borderless tonal planes; selective outlines on controls and keys.
+- Frost-blue actions and selections; green connection feedback.
+- Sentence-case section headings and compact functional labels in Archivo.
+- Finite acoustic state transitions, not a simulated audio visualizer.
+- Native Android navigation, with a rail on wide windows.
+
+Evidence: `lib/ui/theme.dart`, `lib/ui/widgets/panel.dart`, `noise_field.dart`, `eq_editor.dart`, `lib/main.dart` and the screen implementations. Direction: `.impeccable/surfaces/lib-ui-screens-home-screen-dart.md`. Measurements expressed as CSS `px` in the portable frontmatter correspond to Flutter logical pixels (dp), not screenshot pixels; typography follows Material 3 base metrics plus the source overrides.
+
+The `.impeccable/design.json` sidecar extends these tokens with native motion, breakpoints and narrative. Its synthesized tonal ramps are preview aids, not additional app tokens; HTML/CSS samples approximate Flutter components for the design panel and do not replace native behavior.
+
+Documentation images in `docs/screenshots/` are real widget-tree renders produced by `test/screenshots_test.dart` with demo state, bundled fonts and animations disabled: `listen.png`, `sound.png`, `buttons.png`, `device.png`, `presets.png`, `moments.png`, `listen-light.png`, `offline.png`, `listen-large-text.png`, `tablet.png`, `setup.png` and `preset-backup.png`. They are not emulator/device captures, AI-generated images or evidence of hardware behavior. No new shipping raster artwork accompanies this redesign.
 
 ## Colors
 
-A near-monochrome warm anthracite panel with exactly two lamps: orange for the active state, green for the running link.
+Cool slate and frost blue become pale blue-grey and white in light mode. Unsuffixed frontmatter tokens describe dark mode; `-light` tokens preserve the corresponding roles.
 
 ### Primary
-- **Signal Orange**: the only active-state color. Selected nav icon, slide-switch detent, selected scene key and active Moment edge, EQ curve and selected handle core, slider fill, switch track, selected chips, focused field border, lit grille dots, the "unsaved" detent. Never a button fill. **Signal Orange Deep** carries the same role in the light theme. **Signal Orange Wash** is the tonal container behind the selected nav destination (orange at 18% in dark, 14% in light).
+- **Frost Blue / Deep Blue:** primary filled actions, selected controls, EQ curves, focus borders and acoustic paths. The darker primary container supports selector thumbs and the phone navigation indicator.
+- **On Primary:** contrasting text on primary fills. Actions are intentionally colored now; the old neutral-action-only rule no longer applies.
 
 ### Tertiary
-- **Running Green**: the status lamp beside the device name when the control link runs, the charging bolt, and the illustration's LED. Never a button, never decoration. **Running Green Deep** in light.
+- **Connected Green:** link status, charging marks and the illustration's LED.
+- **Error Coral / Error Red:** destructive actions, import errors and low battery. These are semantic colors, not alternate selection accents.
 
 ### Neutral
-- **Anthracite Ground**: scaffold, app bar, splash and the Android launch window (they match so launch never flashes).
-- **Recess**: the sunken wells: slide-switch track, unselected scene keys, ± steppers and symbol keys.
-- **Panel Face**: panels, cards, nav bar, bottom sheets; the default raised face.
-- **Panel Raised / Key High / Key Top**: progressively raised faces: link banner and inputs; active Moment, dialogs and disabled filled buttons; slide-switch thumb, selected keys and icon tiles.
-- **Hairline**: every 1dp panel edge, divider, unselected key border and inactive slider track.
-- **Rule Grey**: off-state detent rings, EQ zero line, drag handle.
-- **Warm-Grey Legend**: legends, subtitles, values, unselected nav, axis labels, EQ band stems.
-- **Bone Ink**: primary text, the slider/EQ thumb face, and the fill of primary buttons and snackbars (inverse surface).
-- **Graphite**: the inverse surface in light theme, so primary buttons there are dark keys with Bone Ink text.
-- **Enclosure Tile / Slider Metal**: the launcher adaptive-icon ground and its grille dots (also the splash mark).
-- **Paper Ground / Paper Face / Paper Hairline / Paper Legend / Paper Ink**: the light theme's equivalents of ground, panel, hairline, legend and text.
-- **Fault Coral / Fault Red**: destructive rows and confirm buttons, and the low-battery cells only.
+- **Ground / Recess:** scaffold and selector wells.
+- **Plane / Field / Raised / Key:** grouped content, inputs, dialogs and raised control faces.
+- **Ink / Muted:** primary content and secondary explanations.
+- **Outline / Divider:** state rings, field edges, inset row separators and key boundaries.
 
-### Named Rules
-**The Two Lamps Rule.** Orange means "this is the active setting"; green means "the link is running". No third hue, no decorative use of either, and green never marks a selection.
-
-**The Neutral Action Rule.** Buttons are not lamps. Primary actions are inverse-surface keys (Bone Ink in dark, Graphite in light), secondary actions are hairline outlines, text actions are ink. If a control is orange, it must be reporting a current state.
-
-**The Lit-Only-When-Active Rule.** An option is orange only while it is the current state. Rest states are hairline grey; disabled states are struck through, never merely faded orange.
+**The Role, Not Lamp Rule.** Blue can invite an action or report selection; green reports connection or charging, not selection. The retained orange logo does not redefine either role.
 
 ## Typography
 
-**Display Font:** Archivo (bundled: Regular, Medium, SemiBold, Bold)
-**Body Font:** Archivo
-**Label/Mono Font:** Archivo with tabular figures for every numeric readout
+**Display and body font:** bundled Archivo (400, 500, 600, 700). No separate display face or monospaced family. Material icons are native icon assets, not substitute text characters.
 
-**Character:** One sober grotesque in every role, tightened slightly at headline sizes and opened wide at legend size, like the printing on a hi-fi faceplate.
+- **Headline:** screen titles and the left-aligned noise-mode readout.
+- **Headline Medium:** connection-guide and preset-transfer introductions.
+- **Headline Small:** favorite-picker title and splash wordmark.
+- **Title:** app bars, dialogs and sheets.
+- **Section:** section headings and compact device identity. Moment names use Material `titleSmall` (14/20, 600, no tracking).
+- **Body / Body Medium / Body Small:** rows, descriptions and hints; row titles use weight 500.
+- **Label / Label Small:** controls and compact operational labels. `Legend` now uses ordinary `labelSmall`, without forced uppercase or wide tracking. Navigation labels use Material `labelMedium` (12/16, 600) with tracking 0.2.
 
-### Hierarchy
-- **Headline** (600, 28/36, −0.5): the noise mode readout in the grille core and the battery percentage. Both sit in fixed cells and roll in vertically, never reflow.
-- **Headline Small** (600, 24/32, −0.3): the screen title in every tab's header and the splash word.
-- **Title** (600, 22/28, −0.2): app bar, sheet and dialog titles.
-- **Title Small** (600, 14/20): Moment and scene names, link banner title.
-- **Body** (400, 16/24, +0.1; rows use 500): row titles, choice-sheet options. **Body Small** (12/16, +0.2) in Warm-Grey Legend for subtitles and hints.
-- **Label** (600, 14/20, +0.3): buttons, slide-switch positions, chips.
-- **Legend** (600, 11/16, +1.4, UPPERCASE): the section legend above each control group and right-aligned state readouts ("CANCELLING", "OUTPUT −4.5 DB", "CHANGED"). Status legends are orange only when they report an active mode; a "changed" tag is Bone Ink.
+**The Plain Heading Rule.** Sections use readable sentence-case titles, not tracked faceplate legends or decorative eyebrows.
 
-Display sizes are configured (500, negative tracking) but no surface uses them.
-
-### Named Rules
-**The Faceplate Legend Rule.** Every control group is named by one tracked-caps legend in Warm-Grey Legend, set immediately above its panel. A legend names controls or reports state; it is never a decorative line above a headline.
-
-**The Tabular Readout Rule.** Every number that changes (battery, dB, frequency, timers) uses tabular figures so values never jitter.
+**The Stable Number Rule.** Use the existing tabular-figure treatment for changing numeric readouts such as battery, EQ gains, frequencies and row values.
 
 ## Layout
 
-Single column, phone-first, edge-to-edge with transparent system bars. A 16dp gutter holds panels; screen headers sit at 20dp, sheets at 24dp. Each section is a 40dp legend line, 6dp gap, then its panel; sections open with 28dp above (20 to 24 where a section follows a lighter strip). Rows inside a panel are at least 64dp tall with 16dp leading padding, a 40dp icon tile and 14dp gap to the text; rows are separated by hairline dividers inset 16dp each side.
+Phone tabs are vertically scrollable single columns with 16dp content gutters. Headers begin at 24dp, with 22dp top and 20dp bottom padding; section defaults provide 28dp above a minimum-48dp heading row and a 6dp gap. Sheets and standalone guide/transfer screens use 24dp horizontal padding. Grouped rows have a minimum height of 64dp, 16dp leading inset and 14dp icon-to-text gap; button-assignment rows use 68dp.
 
-Finite option sets stay fully visible: the five noise environments sit in a 3-column wrapping grid with 8dp gaps, keys 84dp tall growing to 140dp with system text scale, so the active one is never scrolled away. Open-ended rosters (Moments) scroll horizontally with 10dp gaps, 148 to 220dp tall with text scale. Every tap target is at least 52dp. The bottom navigation bar is 76dp with labels always shown.
+At window width 720dp and above, the shell replaces the bottom bar with a labeled Material navigation rail. Tab content remains centered and capped at 720dp; it does not become a stretched multi-column dashboard. Standalone pushed routes retain their own layouts.
+
+The environment grid is three columns with 8dp gaps, revealed inside the Cancel expansion. Scene heights grow from 84 to at most 140dp with text scaling. Factory presets use two columns, or three when their available width exceeds 520dp. Favorites wrap; Moments scroll horizontally as 156dp-wide keys, with a strip height scaling from 148 to 220dp. The theme sets buttons and icon buttons to a 52dp minimum; native chips and other Material controls retain their own sizing. Preserve the product's 48dp accessibility floor rather than claiming every widget is 52dp.
 
 ## Elevation & Depth
 
-Flat by default. Depth comes from the tonal ladder (Recess → Ground → Panel Face → Panel Raised → Key High → Key Top) plus a 1dp hairline on every panel and key. App bar, nav bar, cards and sheets carry zero elevation and no surface tint. Shadow appears only on the moving physical part of a control.
+Broad planes separate by tone, not decorative outlines or heavy shadows. `Panel` has no border or shadow; app bars, cards and the phone navigation bar explicitly use zero elevation and no tint. Inset row dividers and key outlines remain legitimate functional boundaries.
 
-### Shadow Vocabulary
-- **Key shadow** (`0 1px 3px rgba(0,0,0,0.25)`): the slide-switch thumb only, so it reads as a cap riding in its track.
-- **Thumb shadow** (`0 1px 2px blur rgba(0,0,0,0.35)`): the selected EQ handle; slider thumbs use Material elevation 1, 2 when pressed.
-- **Snackbar** (elevation 2): floating confirmation.
+Slider thumbs use Material elevation 1, rising to 2 when pressed; the selected EQ handle has a soft black shadow at 35% opacity with blur sigma 2. Floating snackbars use elevation 2. Dialogs and sheets retain Material behavior where not explicitly overridden; the system does not impose a universal zero-shadow rule.
 
-### Named Rules
-**The Hairline-Not-Shadow Rule.** A panel separates from the ground by a tonal step and a 1dp hairline. If a static container needs a shadow to read, raise its tone instead.
+**The Tonal Plane Rule.** Group content with broad tonal surfaces; reserve strokes for controls, selection and internal separators rather than outlining every container.
 
 ## Shapes
 
-Soft-shouldered hardware: 12dp keys (buttons, chips, icon buttons, inputs, list rows, slide-switch thumb, tooltips), 14dp for scene keys, symbol keys and the snackbar, 16dp for panels, the slide-switch well, Moment keys and menus, 20dp for dialogs and 22dp for the bottom-sheet top. Icon tiles round at 30% of their size. The stadium is reserved for the selected navigation indicator. Battery cells are near-square (1dp). Circles are reserved for marks: detents, the status lamp, grille dots and EQ handles. Borders are always 1dp hairlines; 1.5dp only for a selected scene key, an active Moment and a focused field, always in Signal Orange.
+Rounded controls and fields (16dp), scene keys and snackbars (18dp), selector wells (20dp), panels/Moment keys/menus (24dp), dialogs (28dp) and sheet top corners (30dp). Row icon tiles round at 30% of their size. Navigation indicators use Material stadium geometry; circles remain appropriate for detents, status marks and EQ handles.
+
+Control outlines are usually 1dp; scene/Moment selection and input focus use 1.5dp. The keyboard-focused compare control uses 2dp. These state treatments do not imply an outline on the surrounding plane.
 
 ## Components
 
-### Buttons
-- **Shape:** gently squared key (12dp), 52dp minimum on every button and icon button.
-- **Primary (Filled):** inverse surface: Bone Ink with Paper Ink text in dark, Graphite with Bone Ink text in light; 14 × 18 padding. Used for the single confirming action in banners and sheets (Connect, Allow, Save moment, Restore). Disabled drops to Key High.
-- **Destructive confirm:** the same key filled Fault Coral with dark ink, only inside a confirmation dialog.
-- **Outlined:** transparent with Bone Ink text and a hairline border. The default for on-page actions, including the Sound header's Save, Hold to compare and Start flat.
-- **Text:** Bone Ink label, used for trailing section actions ("Save current") and dialog cancels.
-- **Press:** Material ink sparkle; no hover treatments on the target platform.
+### Buttons and native controls
+Filled actions use primary/on-primary with 18dp horizontal and 14dp vertical padding; outlined actions use ink, an outline-variant border and 16dp horizontal padding. Text actions remain ink. Disabled filled actions use the high container tone. Destructive confirmations use error/on-error. Keep Material ink feedback, switches, dialogs, sheets, chips and sliders rather than simulating web controls.
 
-### Slide Switch (signature)
-The panel's primary selector (noise Off / Cancel / Aware, strength Low / Medium / High). A Recess well (16dp radius, 4dp inset, hairline) holds a Key Top thumb (12dp, key shadow) that glides 320ms easeOutQuart; tap a position or drag across with a selection haptic per detent. Each position shows a 7dp detent plus its label; the selected label goes Bone Ink. Disabled: thumb drops to Key High, labels fade, detents strike through.
+### Panels and settings rows
+`Panel` is a borderless tonal surface; `PanelGroup` adds 16dp-inset dividers between rows. `PanelSection` places a normal heading outside the group. Device's library is a sibling section, not a panel inside another panel. Do not wrap a tonal group in a second decorative group.
 
-### Detent and Status Lamp
-- **Detent:** filled Signal Orange when on, 1dp Rule Grey ring when off, ring with a diagonal strike when unavailable. Used in slide switches, Moment keys, preset lists, choice sheets, and beside the Sound title to flag an unsaved curve.
-- **Status Lamp:** an 8dp Running Green detent when linked; a pulsing grey dot (1100ms) while searching; hollow when offline.
+### Noise selector and acoustic paths
+The retained `SlideSwitch` is a native Flutter custom control with tap/drag selection, haptic detents, per-option semantics and a tonal thumb. Its default height is 56dp (60dp for noise family, 52dp for strength), with bounded extra height for scaled text. Thumb travel is 320ms `easeOutQuart`; label transitions are 200ms. Reduced motion makes both immediate.
 
-### Noise Field (signature)
-A perforated grille on a 13dp pitch around a hollow core holding the mode readout. Cancelling rolls light inward and pulls dots toward the core; Aware rolls light outward; Off rests in Rule Grey. Lit dots lerp to Signal Orange; a hairline core rim tracks the mode. Mode changes cross-fade over 520ms; reduce-motion freezes to a still lit pattern.
+Five shallow acoustic paths occupy 70dp below the mode readout. Cancel contracts them and Aware opens them; Off/offline settles to the neutral geometry. Mode transitions are finite (600ms, `easeOutCubic`), with a 2dp central stroke and 1dp outer paths. Reduced motion renders the target state immediately. The paths are excluded from semantics because the text and controls communicate state; they never claim to measure microphone or playback activity.
 
-### Cards / Containers (Panel)
-- **Corner Style:** 16dp.
-- **Background:** Panel Face (link banner uses Panel Raised).
-- **Shadow Strategy:** none; see Elevation & Depth.
-- **Border:** 1dp hairline.
-- **Internal Padding:** rows carry their own 16dp padding; grouped rows are split by inset hairlines. Never nest one panel inside another.
+### Favorites, Moments and presets
+Favorite presets and Moments appear as action chips under “Within reach”; editing uses a checkbox sheet. Moment keys retain selected edges and a separate star action. Sound's library combines a search field, All/Yours/Favorites chips, factory tuning keys and saved-preset rows. Empty results explain how to recover. Favorite state and currently applied state are distinct.
 
-### Keys (scene, Moment, symbol)
-- **Scene key:** one cell of the 3-column environment grid. Recess with a hairline, name in Title Small and a two-line hint. Selected rises to Key Top with a 1.5dp Signal Orange edge; no detent, the edge is the mark.
-- **Moment key:** 156dp wide, Panel Face, 16dp; a 38dp icon tile top-left, detent top-right, name and two legend lines at the foot. Active rises to Key High with a 1.5dp Signal Orange edge. Long-press opens an action sheet.
-- **Symbol key:** 52dp square, 14dp, Recess; selected rises to Key Top with an orange edge and orange glyph.
+### Inputs and local transfer
+Fields use the container tone, rounded control shape and outline-variant stroke; focus changes to a 1.5dp primary stroke, with primary cursor/selection handles. Preset backup uses native multiline text input, copy/import buttons, visible validation errors with live-region semantics and snackbar confirmation. Clipboard export is explicitly temporary, not a saved backup.
 
-### Lists and Icon Tiles
-- **Panel row:** icon tile, 500-weight title, Body Small subtitle, tabular value, then a switch or chevron. Destructive rows tint title and tile Fault Coral.
-- **Icon tile:** 40dp rounded tile in Key Top with Bone Ink glyph at 52% size; selected uses a 16% orange wash with an orange glyph; a tone (error) uses a 14% wash.
+### EQ and reversibility
+The log-frequency EQ plot retains its reference dots, zero line, band handles and a 2.2dp primary response curve over a 12% fill. Points show band levels; the curve shows the summed response. Ten-band selection, fine steppers and quick-tone sliders complement direct manipulation. Undo/redo are session controls; Start flat provides snackbar Undo. Compare is press-and-hold for touch, and a reversible toggle for keyboard/accessibility activation; leaving Sound or suspending the app ends comparison.
 
-### Chips
-- **Style:** 12dp, Panel Face with a hairline, label typography, no checkmark.
-- **State:** selected fills Signal Orange with dark ink.
+### Navigation, status and setup
+Listen, Sound, Buttons and Device remain the four destinations. The phone bar is 76dp with always-visible labels, 22dp icons, a primary-container indicator and primary selected icon. The wide rail uses Material defaults rather than copying all phone-bar overrides.
 
-### Inputs / Fields
-- **Style:** filled Panel Raised, hairline outline, 12dp.
-- **Focus:** border shifts to 1.5dp Signal Orange; cursor and selection handles orange.
+Tab changes use a 220ms `easeOutCubic` fade and an 8dp settling translation; hidden tabs retain state but stop ticking. Reduced motion skips that transition. Pushed Android routes use Material fade-forwards transitions. Setup is a three-step native route with progress, Back/Continue/Done and real connection feedback; its invitation can be dismissed and the guide reopened from Device.
 
-### Navigation
-Material 3 bottom navigation bar, 76dp, Panel Face, no elevation or tint, labels always shown. Icons 22dp in Warm-Grey Legend; the selected destination gets a Signal Orange icon on a stadium Signal Orange Wash indicator and a Bone Ink label. Pages fade forward between routes.
-
-### EQ Editor
-A log-frequency plot: perforated dot rows at ±4 and ±8 dB, a solid zero rule, three vertical hairlines at 100, 1k and 10k. Each band is a point on a stem from 0 dB: the points are the band levels, the orange line is the summed response you hear. The response curve is a 2.2dp Signal Orange stroke over a 12% orange fill. Unselected bands are hollow rings on 1.5dp Warm-Grey Legend stems at 45%; the selected band is a Bone Ink disc with an orange core on a 2dp orange stem at 50%, inside a faint column. Factory tunings show the bands as thin grey rings without stems. Double-tap resets a band, with haptics at 0 dB and the limits. A 10-fader strip and ± steppers under the plot edit the selected band.
-
-### Battery Cells
-Five 5 × 12dp cells: lit cells in Bone Ink, empty cells as hairline outlines, all lit cells Fault Coral at 15% or below, plus a green bolt when charging.
-
-### Headphone Illustration
-The Listen header carries a drawn, generic over-ear headphone in matte anthracite with perforated cups, a green LED and an orange multifunction button. It brightens and scales up over 700ms when connected and recedes dimmed when offline. It is an illustration, not a source of tokens.
+Connection status is text plus a green or hollow lamp; searching/syncing may pulse grey at 1100ms, disabled under reduced motion. Battery remains five cells with a textual reading, error coloring at 15% or below and a green charging bolt. Thus the acoustic transition is finite, but not every status animation is.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** name every control group with one tracked-caps Legend (11/600/+1.4) above a 16dp hairline panel.
-- **Do** use the Slide Switch for any 2 to 4 position mutually exclusive setting, with a detent on every position.
-- **Do** keep a finite option set fully visible in a grid rather than a scrolling strip.
-- **Do** keep Signal Orange for the current state only, and Running Green for the link only.
-- **Do** make actions neutral: inverse-surface filled keys, hairline outlined keys, ink text buttons.
-- **Do** separate surfaces by tonal step plus a 1dp hairline, keeping containers at zero elevation.
-- **Do** set every changing number in tabular figures inside a fixed-size cell.
-- **Do** give every custom-painted control a semantics label, honor reduce-motion (switch to still states) and keep targets at 52dp.
-- **Do** keep the launch window, splash and scaffold on Anthracite Ground so launch never flashes.
+- **Do** preserve connection truth and distinct enabled, selected and favorite states.
+- **Do** use tonal planes, readable headings and the existing Archivo hierarchy.
+- **Do** keep native Android control behavior, semantic activation, text scaling and reduced-motion handling.
+- **Do** retain the generic drawn headphones and existing orange identity mark without turning orange into a UI accent.
 
 ### Don't:
-- **Don't** fill a button, tag or text action with Signal Orange; orange reports state, it does not invite action.
-- **Don't** introduce a third accent hue or color a control decoratively.
-- **Don't** put a shadow on a static container; shadows belong to moving caps and thumbs.
-- **Don't** nest a panel inside a panel.
-- **Don't** use the stadium shape except on the selected navigation indicator.
-- **Don't** add a second typeface; Archivo covers every role.
-- **Don't** use product photography or any headphone maker's logos or trade dress; the headphone stays drawn and generic.
+- **Don't** restore the orange active-state system, tracked-caps section legends or perforated noise animation.
+- **Don't** turn acoustic paths into a looping pretend audio meter.
+- **Don't** ban all borders, circles, perforations or shadows: functional keys, EQ, native controls and retained identity artwork use them.
+- **Don't** add decorative eyebrows, nested tonal panels, text-character icons or headphone-maker trade dress.

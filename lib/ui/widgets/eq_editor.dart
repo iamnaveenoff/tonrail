@@ -17,6 +17,8 @@ class EqEditor extends StatefulWidget {
     required this.onSelect,
     required this.onChanged,
     this.onReset,
+    this.onChangeStart,
+    this.onChangeEnd,
     this.enabled = true,
     this.height = 220,
   });
@@ -35,6 +37,8 @@ class EqEditor extends StatefulWidget {
 
   /// Double-tap: return the touched band to 0 dB.
   final ValueChanged<int>? onReset;
+  final VoidCallback? onChangeStart;
+  final VoidCallback? onChangeEnd;
   final bool enabled;
   final double height;
 
@@ -104,10 +108,21 @@ class _EqEditorState extends State<EqEditor> {
           final w = size.width - _pad.horizontal;
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onPanStart: widget.enabled ? (d) => _update(d.localPosition, size, start: true) : null,
+            onPanStart: widget.enabled
+                ? (d) {
+                    widget.onChangeStart?.call();
+                    _update(d.localPosition, size, start: true);
+                  }
+                : null,
             onPanUpdate: widget.enabled ? (d) => _update(d.localPosition, size) : null,
-            onPanEnd: (_) => setState(() => _dragging = null),
-            onPanCancel: () => setState(() => _dragging = null),
+            onPanEnd: (_) {
+              widget.onChangeEnd?.call();
+              setState(() => _dragging = null);
+            },
+            onPanCancel: () {
+              widget.onChangeEnd?.call();
+              setState(() => _dragging = null);
+            },
             onTapDown: (d) => _tapAt = d.localPosition,
             onTapUp: widget.enabled ? (d) => widget.onSelect(_nearest(d.localPosition.dx - _pad.left, w)) : null,
             onDoubleTap: widget.enabled && widget.onReset != null

@@ -2,6 +2,22 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Persistent favorites for presets and Moments on Listen.
+- Searchable preset library with All, Yours, and Favorites filters.
+- Local JSON preset export/import for backup and sharing, with validation and no automatic EQ changes.
+- EQ undo/redo with grouped drag edits and acknowledged history restoration.
+- Guided setup and connection troubleshooting.
+- Tablet navigation rail and larger, horizontally scrollable EQ band targets.
+
+### Changed
+- Redesigned all four tabs as "The Listening Room": slate and frost-blue tonal surfaces, clearer typography, and less visual clutter.
+- Noise mode changes animate acoustic paths instead of continuously animating a decorative grille.
+- Noise environment and strength controls expand on demand.
+- Navigation and control transitions honor reduced-motion preferences.
+
 ## [1.0.0] - 2026-11-16
 
 First public release.

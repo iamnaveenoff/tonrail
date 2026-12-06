@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tonrail/data/preset_exchange.dart';
 import 'package:tonrail/data/store.dart';
 import 'package:tonrail/device/headset_controller.dart';
 import 'package:tonrail/main.dart';
@@ -11,6 +13,8 @@ import 'package:tonrail/protocol/commands.dart';
 import 'package:tonrail/protocol/framing.dart';
 import 'package:tonrail/ui/appearance.dart';
 import 'package:tonrail/ui/scope.dart';
+import 'package:tonrail/ui/screens/preset_transfer_screen.dart';
+import 'package:tonrail/ui/screens/setup_screen.dart';
 import 'package:tonrail/ui/screens/splash_screen.dart';
 import 'package:tonrail/ui/theme.dart';
 
@@ -27,11 +31,19 @@ Future<void> _loadFonts() async {
 class _AckingController extends HeadsetController {
   _AckingController(super.store);
   final sent = <String>[];
+  bool reject = false;
 
   @override
   Future<Packet?> send(DeviceCommand c, {Duration timeout = const Duration(seconds: 3)}) async {
     sent.add(c.label);
-    return Packet(isCommand: false, wantsResponse: false, opcode: c.opcode, sn: 0, status: 0, payload: Uint8List(0));
+    return Packet(
+      isCommand: false,
+      wantsResponse: false,
+      opcode: c.opcode,
+      sn: 0,
+      status: reject ? 1 : 0,
+      payload: Uint8List(0),
+    );
   }
 }
 
@@ -40,6 +52,7 @@ Future<HeadsetController> _controller({bool ready = true}) async {
   final store = await Store.open();
   Appearance.instance = Appearance(store);
   final c = ready ? _AckingController(store) : HeadsetController(store);
+  addTearDown(c.dispose);
   if (ready) {
     c.link = Link.ready;
     c.battery = 40;
@@ -101,6 +114,55 @@ Future<void> _scrollThrough(WidgetTester tester) async {
 void main() {
   setUpAll(_loadFonts);
 
+  test('EQ history groups a drag, restores factory state, and branches after undo', () async {
+    final c = await _controller();
+    await c.applyPreset(Eq.factoryPresets.first);
+    c.beginEqGesture();
+    c.editBand(0, 1);
+    c.editBand(0, 2);
+    c.editBand(0, 3);
+    c.endEqGesture();
+    await c.undoEq();
+    expect(c.activePresetId, 'signature');
+    expect(c.eqBands.length, 7);
+    await c.redoEq();
+    expect(c.eqBands[0].gain, 3);
+    expect(c.activePresetId, isNull);
+    await c.undoEq();
+    c.editBand(1, 2);
+    expect(c.canRedoEq, isFalse);
+  });
+
+  test('failed undo preserves the current curve and history', () async {
+    final c = await _controller() as _AckingController;
+    c.editBand(0, 2);
+    c.reject = true;
+    final messages = <String>[];
+    final sub = c.messages.listen(messages.add);
+    await c.undoEq();
+    await Future<void>.delayed(Duration.zero);
+    expect(c.eqBands[0].gain, 2);
+    expect(c.canUndoEq, isTrue);
+    expect(c.canRedoEq, isFalse);
+    expect(messages.single, contains('restore the EQ change'));
+    await sub.cancel();
+  });
+
+  test('favorites persist and import validates the whole backup before changing the library', () async {
+    final c = await _controller();
+    await c.toggleFavorite('rock');
+    await c.toggleFavorite('focus', moment: true);
+    expect((await Store.open()).favorites, containsAll(['preset:rock', 'moment:focus']));
+    final raw = PresetExchange.encode([EqPreset(id: 'other', name: 'Shared', bands: Eq.flatBands())]);
+    final active = c.activePresetId;
+    expect(await c.importPresets(raw), 1);
+    expect(c.userPresets.single.name, 'Shared');
+    expect((await Store.open()).userPresets.single.id, c.userPresets.single.id);
+    expect(c.activePresetId, active);
+    await expectLater(c.importPresets(raw.replaceFirst('"g": 0.0', '"g": 100')), throwsFormatException);
+    expect(c.userPresets.length, 1);
+  });
+
   group('every screen lays out without overflow', () {
     for (final dark in [true, false]) {
       for (final scale in [1.0, 1.3]) {
@@ -142,7 +204,7 @@ void main() {
 
     // Each control sends its command and the UI follows the acknowledged state.
     final sent = (c as _AckingController).sent;
-    await tester.tap(find.text('Aware'));
+    await tester.tap(find.text('Aware').first);
     await tester.pump(const Duration(milliseconds: 600));
     expect(c.noise!.scene.id, 'aware');
     expect(sent.last, 'noise aware');
@@ -151,6 +213,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(c.noise!.scene.id, 'commuting');
 
+    await _tapVisible(tester, find.text('Environment & strength'));
     await tester.tap(find.text('Loud places').first);
     await tester.pump(const Duration(milliseconds: 600));
     expect(c.noise!.scene.id, 'noisy');
@@ -161,7 +224,7 @@ void main() {
     expect(c.noise!.scene.id, 'noisy');
     expect(c.noise!.level, 0);
 
-    await tester.tap(find.text('Off'));
+    await _tapVisible(tester, find.text('Off').first);
     await tester.pump(const Duration(milliseconds: 600));
     expect(sent.last, 'noise off');
 
@@ -227,9 +290,12 @@ void main() {
     expect(c.draft[0].gain, 1.0);
 
     // Quick tone: drag Bass up; both low bands rise together.
-    await tester.ensureVisible(find.text('Weight and punch'));
+    final bass = find.descendant(
+      of: find.ancestor(of: find.text('Weight and punch'), matching: find.byType(Row)).first,
+      matching: find.byType(Slider),
+    );
+    await tester.ensureVisible(bass);
     await tester.pump(const Duration(milliseconds: 300));
-    final bass = find.byType(Slider).hitTestable().first;
     await tester.drag(bass, const Offset(60, 0));
     await tester.pump(const Duration(milliseconds: 300));
     expect(c.draft[1].gain, greaterThan(0));
@@ -265,7 +331,122 @@ void main() {
     await _tapVisible(tester, find.text('Next track'));
     await tester.pump(const Duration(milliseconds: 600));
     expect(c.functionFor(ButtonMap.gestures[3]), 3);
-    expect(find.text('CHANGED'), findsOneWidget);
+    expect(find.text('Changed'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('favorites can be chosen offline and remain on Listen', (tester) async {
+    final c = await _controller(ready: false);
+    await _pumpShell(tester, c);
+    await _tapVisible(tester, find.text('Edit favorites'));
+    await _tapVisible(tester, find.text('Rock'));
+    expect(c.isFavoritePreset('rock'), isTrue);
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.widgetWithText(ActionChip, 'Rock'), findsOneWidget);
+    expect(tester.widget<ActionChip>(find.widgetWithText(ActionChip, 'Rock')).onPressed, isNull);
+  });
+
+  testWidgets('preset search and favorites filter narrow the library', (tester) async {
+    final c = await _controller();
+    c.savePreset('Late night');
+    c.savePreset('Morning');
+    await c.toggleFavorite(c.userPresets.first.id);
+    await _pumpShell(tester, c);
+    await _tab(tester, 'Sound');
+    await tester.scrollUntilVisible(
+      find.byType(TextField),
+      300,
+      scrollable: find.byType(Scrollable).hitTestable().first,
+    );
+    await tester.enterText(find.byType(TextField), 'Late');
+    await tester.pump();
+    expect(find.text('Late night'), findsOneWidget);
+    expect(find.text('Rock'), findsNothing);
+    await tester.enterText(find.byType(TextField), '');
+    await _tapVisible(tester, find.text('Favorites'));
+    expect(find.text('Late night'), findsOneWidget);
+    expect(find.text('Rock'), findsNothing);
+  });
+
+  testWidgets('EQ semantics and keyboard comparison restore sound on exit', (tester) async {
+    final c = await _controller();
+    final semantics = tester.ensureSemantics();
+    try {
+      await _pumpShell(tester, c);
+      await _tab(tester, 'Sound');
+      final band = tester.getSemantics(find.bySemanticsLabel(RegExp(r'^60 Hz')));
+      expect(band.getSemanticsData().hasAction(ui.SemanticsAction.tap), isTrue);
+      final compare = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'Compare with flat EQ');
+      await tester.ensureVisible(compare);
+      await tester.pump();
+      tester.widget<Semantics>(compare).properties.onTap!();
+      await tester.pump();
+      expect(find.text('Playing flat'), findsOneWidget);
+      Focus.of(tester.element(find.text('Playing flat'))).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(find.text('Hold to compare'), findsOneWidget);
+      tester.widget<Semantics>(compare).properties.onTap!();
+      await tester.pump();
+      await _tab(tester, 'Listen');
+      await _tab(tester, 'Sound');
+      expect(find.text('Playing flat'), findsNothing);
+      expect(find.text('Hold to compare'), findsOneWidget);
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('preset import shows invalid input and imports without connecting', (tester) async {
+    final c = await _controller(ready: false);
+    await _pumpShell(tester, c);
+    final context = tester.element(find.byType(Shell));
+    openPresetTransfer(context);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'invalid');
+    await _tapVisible(tester, find.text('Import presets'));
+    expect(c.userPresets, isEmpty);
+    expect(find.textContaining('Unexpected'), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextField),
+      PresetExchange.encode([EqPreset(id: 'p', name: 'Imported tone', bands: Eq.flatBands())]),
+    );
+    await _tapVisible(tester, find.text('Import presets'));
+    expect(c.userPresets.single.name, 'Imported tone');
+    expect(c.link, Link.idle);
+    expect(find.textContaining('Your current sound is unchanged.'), findsOneWidget);
+  });
+
+  testWidgets('connection guide steps are reversible and completion persists', (tester) async {
+    final c = await _controller(ready: false);
+    await _pumpShell(tester, c);
+    openSetupGuide(tester.element(find.byType(Shell)));
+    await tester.pumpAndSettle();
+    expect(find.text('Pair for listening'), findsOneWidget);
+    await _tapVisible(tester, find.text('Continue'));
+    expect(find.text('Give Tonrail the controls'), findsOneWidget);
+    await _tapVisible(tester, find.text('Back'));
+    expect(find.text('Pair for listening'), findsOneWidget);
+    await _tapVisible(tester, find.text('Continue'));
+    await _tapVisible(tester, find.text('Continue'));
+    expect(find.text('Connect and make it yours'), findsOneWidget);
+    await _tapVisible(tester, find.text('Done'));
+    expect(c.store.setupDismissed, isTrue);
+  });
+
+  testWidgets('tablet uses navigation rail and reduced motion remains usable', (tester) async {
+    final c = await _controller();
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await _pumpShell(tester, c, size: const Size(1000, 900), textScale: 1.3);
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    for (final label in ['Sound', 'Buttons', 'Device', 'Listen']) {
+      await tester.tap(find.descendant(of: find.byType(NavigationRail), matching: find.text(label)));
+      await tester.pumpAndSettle();
+    }
     expect(tester.takeException(), isNull);
   });
 

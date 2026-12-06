@@ -95,6 +95,22 @@ class Store {
   String get appearance => _p.getString('appearance') ?? 'dark';
   set appearance(String v) => _p.setString('appearance', v);
 
+  List<String> get favorites => _p.getStringList('favorites') ?? [];
+  Future<void> saveFavorites(List<String> values) async {
+    if (!await _p.setStringList('favorites', values)) throw StateError('Could not save favorites');
+  }
+
+  bool get setupDismissed => _p.getBool('setupDismissed') ?? false;
+  Future<void> dismissSetup() async {
+    if (!await _p.setBool('setupDismissed', true)) throw StateError('Could not save setup preference');
+  }
+
+  Future<void> importPresets(List<EqPreset> values) async {
+    if (!await _p.setString('presets', jsonEncode(values.map((p) => p.toJson()).toList()))) {
+      throw StateError('Could not save imported presets');
+    }
+  }
+
   String? get lastNoiseId => _p.getString('noiseId');
   int get lastNoiseLevel => _p.getInt('noiseLevel') ?? 0;
   void saveNoise(String id, int level) {

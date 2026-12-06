@@ -68,7 +68,7 @@ class _RootState extends State<_Root> {
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 420),
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 420),
       switchInCurve: Curves.easeOutCubic,
       child: _ready
           ? const Shell()
@@ -111,56 +111,98 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     if (i == _tab) return;
     HapticFeedback.selectionClick();
     setState(() => _tab = i);
-    if (!MediaQuery.of(context).disableAnimations) _fade.forward(from: 0);
+    if (!MediaQuery.of(context).disableAnimations) {
+      _fade.forward(from: 0);
+    } else {
+      _fade.value = 1;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 720;
+    const destinations = [
+      (Icons.headphones_rounded, 'Listen'),
+      (Icons.graphic_eq_rounded, 'Sound'),
+      (Icons.radio_button_checked_rounded, 'Buttons'),
+      (Icons.tune_rounded, 'Device'),
+    ];
     return Scaffold(
-      body: AnimatedBuilder(
-        animation: _fade,
-        builder: (context, child) {
-          final v = Curves.easeOutCubic.transform(_fade.value);
-          return Opacity(
-            opacity: 0.2 + 0.8 * v,
-            child: Transform.translate(offset: Offset(0, 8 * (1 - v)), child: child),
-          );
-        },
-        child: IndexedStack(
-          index: _tab,
-          children: [
-            // Hidden tabs keep their state but stop animating.
-            for (final (i, screen) in const [HomeScreen(), SoundScreen(), ButtonsScreen(), DeviceScreen()].indexed)
-              TickerMode(enabled: i == _tab, child: screen),
-          ],
-        ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: _select,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.headphones_outlined),
-            selectedIcon: Icon(Icons.headphones_rounded),
-            label: 'Listen',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.graphic_eq_rounded),
-            selectedIcon: Icon(Icons.graphic_eq_rounded),
-            label: 'Sound',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.radio_button_unchecked_rounded),
-            selectedIcon: Icon(Icons.radio_button_checked_rounded),
-            label: 'Buttons',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.tune_rounded),
-            selectedIcon: Icon(Icons.tune_rounded),
-            label: 'Device',
+      body: Row(
+        children: [
+          if (wide)
+            SafeArea(
+              child: NavigationRail(
+                selectedIndex: _tab,
+                onDestinationSelected: _select,
+                labelType: NavigationRailLabelType.all,
+                destinations: [
+                  for (final d in destinations) NavigationRailDestination(icon: Icon(d.$1), label: Text(d.$2)),
+                ],
+              ),
+            ),
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: AnimatedBuilder(
+                  animation: _fade,
+                  builder: (context, child) {
+                    final v = MediaQuery.disableAnimationsOf(context)
+                        ? 1.0
+                        : Curves.easeOutCubic.transform(_fade.value);
+                    return Opacity(
+                      opacity: 0.2 + 0.8 * v,
+                      child: Transform.translate(offset: Offset(0, 8 * (1 - v)), child: child),
+                    );
+                  },
+                  child: IndexedStack(
+                    index: _tab,
+                    children: [
+                      // Hidden tabs keep their state but stop animating.
+                      for (final (i, screen) in const [
+                        HomeScreen(),
+                        SoundScreen(),
+                        ButtonsScreen(),
+                        DeviceScreen(),
+                      ].indexed)
+                        TickerMode(enabled: i == _tab, child: screen),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
+      bottomNavigationBar: wide
+          ? null
+          : NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: _select,
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.headphones_outlined),
+                  selectedIcon: Icon(Icons.headphones_rounded),
+                  label: 'Listen',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.graphic_eq_rounded),
+                  selectedIcon: Icon(Icons.graphic_eq_rounded),
+                  label: 'Sound',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.radio_button_unchecked_rounded),
+                  selectedIcon: Icon(Icons.radio_button_checked_rounded),
+                  label: 'Buttons',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.tune_rounded),
+                  selectedIcon: Icon(Icons.tune_rounded),
+                  label: 'Device',
+                ),
+              ],
+            ),
     );
   }
 }

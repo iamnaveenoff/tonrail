@@ -58,7 +58,7 @@ class LinkBanner extends StatelessWidget {
     final busy = c.link == Link.searching || c.link == Link.connecting;
 
     return AnimatedSize(
-      duration: const Duration(milliseconds: 260),
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260),
       curve: Curves.easeOutCubic,
       alignment: Alignment.topCenter,
       child: c.isReady

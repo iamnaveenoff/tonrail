@@ -7,6 +7,8 @@ import '../scope.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/panel.dart';
+import 'preset_transfer_screen.dart';
+import 'setup_screen.dart';
 import 'sound_screen.dart' show promptText;
 import 'splash_screen.dart' show BrandMark;
 
@@ -136,6 +138,12 @@ class DeviceScreen extends StatelessWidget {
             child: PanelGroup(
               children: [
                 PanelRow(
+                  icon: Icons.help_outline_rounded,
+                  title: 'Connection guide',
+                  subtitle: 'First-time setup and troubleshooting',
+                  onTap: () => openSetupGuide(context),
+                ),
+                PanelRow(
                   icon: c.isReady ? Icons.link_off_rounded : Icons.link_rounded,
                   title: c.isReady ? 'Disconnect' : 'Connect',
                   subtitle: c.isReady
@@ -148,6 +156,19 @@ class DeviceScreen extends StatelessWidget {
                   title: 'Diagnostics',
                   subtitle: 'Protocol log · EQ format ${c.eqV2 ? 'v2' : 'v1'}',
                   onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const _LogScreen())),
+                ),
+              ],
+            ),
+          ),
+          PanelSection(
+            legend: 'Your library',
+            child: PanelGroup(
+              children: [
+                PanelRow(
+                  icon: Icons.import_export_rounded,
+                  title: 'Preset backup & sharing',
+                  subtitle: 'Export or import custom presets as text',
+                  onTap: () => openPresetTransfer(context),
                 ),
               ],
             ),

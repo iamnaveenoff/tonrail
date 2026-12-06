@@ -31,16 +31,22 @@ Noise control, a 10-band equalizer, button remapping and device settings, withou
 ## Features
 
 **Listen**
+- A spacious slate-and-ice-blue interface with dark and light themes, adaptive tablet navigation, and reduced-motion support.
 - Live headphone status: connection, battery level and charging.
 - Noise control with one slide: **Off · Cancel · Aware**.
 - Five cancelling environments (Adaptive, Loud places, Commute, Indoor, Wind) with Low / Medium / High strength where supported.
 - **Moments**: one-tap combinations of noise mode, sound preset and gaming mode. Save your own.
 - Gaming mode (low latency).
+- Favorite presets and Moments, one tap away on Listen. Use **Edit favorites**, or star an item in its library.
+- A step-by-step connection guide, available on first use and under **Device > Connection guide**.
 
 **Sound**
 - 10-band equalizer (60 Hz to 16 kHz, ±8 dB in 0.5 dB steps). Drag points on the curve, pick a band and nudge it with ± buttons, or double-tap a point to reset it.
 - **Quick tone**: Bass, Voice and Treble sliders that move groups of bands together.
 - Six built-in tunings with curve previews, plus your own saved presets (rename and delete).
+- Search the preset library and filter by **All**, **Yours**, or **Favorites**.
+- Undo and redo EQ edits, including preset changes. A curve or Quick tone drag counts as one edit; history is session-only and keeps up to 50 changes.
+- Export custom presets as JSON text with **Copy backup**, and paste a backup to import. Find **Preset backup & sharing** in Sound or Device. Imports add copies, validate every preset, and never apply EQ or replace existing presets. Save the copied text to a file or note; the clipboard itself is not a backup.
 - **Hold to compare** against a flat response, and **Start flat** with Undo.
 - **Headroom protection**: lowers output automatically when a curve boosts, so it never distorts.
 - Left/right balance that snaps to centre.
@@ -130,6 +136,7 @@ More detail: [docs/PROTOCOL.md](docs/PROTOCOL.md) (the Bluetooth commands) and [
 
 - Nothing is uploaded: no analytics, ads, accounts or tracking.
 - Stored on your phone only: presets, Moments, the last connected device ID and your settings.
+- Preset export copies only custom preset names and EQ bands to the clipboard when you choose it. Sharing or saving that text is your choice; Tonrail does not upload it.
 
 The Bluetooth library ([flutter_blue_plus](https://pub.dev/packages/flutter_blue_plus)) may send a small license ping **at build time** (package name, app name and version). This happens on the developer's machine during `flutter build`, never on users' phones.
 

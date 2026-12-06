@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../theme.dart';
 
-/// Tracked-caps legend, like the printing beside a control on a hi-fi panel.
+/// Compact control label, distinct from a section heading.
 class Legend extends StatelessWidget {
   const Legend(this.text, {super.key, this.color, this.textAlign});
   final String text;
@@ -14,7 +14,7 @@ class Legend extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     return Text(
-      text.toUpperCase(),
+      text,
       textAlign: textAlign,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
@@ -34,7 +34,7 @@ class PanelHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 8, 14),
+      padding: const EdgeInsets.fromLTRB(24, 22, 16, 20),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -43,7 +43,7 @@ class PanelHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: t.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(title, style: t.headlineLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
                 if (caption != null) ...[const SizedBox(height: 6), caption!],
               ],
             ),
@@ -55,7 +55,7 @@ class PanelHeader extends StatelessWidget {
   }
 }
 
-/// A flat panel face with a hairline edge. Never nest one inside another.
+/// A broad tonal surface without a decorative outline.
 class Panel extends StatelessWidget {
   const Panel({super.key, required this.child, this.padding = EdgeInsets.zero, this.color});
   final Widget child;
@@ -68,10 +68,7 @@ class Panel extends StatelessWidget {
     return Material(
       color: color ?? s.surfaceContainerLow,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
-        side: BorderSide(color: s.outlineVariant),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radiusLarge)),
       child: Padding(padding: padding, child: child),
     );
   }
@@ -99,12 +96,12 @@ class PanelSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: 40,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
             child: Row(
               children: [
                 const SizedBox(width: 4),
-                Expanded(child: Legend(legend)),
+                Expanded(child: Text(legend, style: Theme.of(context).textTheme.titleMedium)),
                 ?trailing,
               ],
             ),
@@ -265,12 +262,11 @@ class _SlideSwitchState<T> extends State<SlideSwitch<T>> {
                   }
                 : null,
             child: Container(
-              height: widget.height,
+              height: widget.height + (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0, 32),
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: s.surfaceContainerLowest,
                 borderRadius: BorderRadius.circular(AppTheme.radius + 4),
-                border: Border.all(color: s.outlineVariant),
               ),
               child: Stack(
                 children: [
@@ -284,16 +280,8 @@ class _SlideSwitchState<T> extends State<SlideSwitch<T>> {
                         heightFactor: 1,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: widget.enabled ? s.surfaceContainerHighest : s.surfaceContainerHigh,
+                            color: widget.enabled ? s.primaryContainer : s.surfaceContainerHigh,
                             borderRadius: BorderRadius.circular(AppTheme.radius),
-                            border: Border.all(color: s.outlineVariant),
-                            boxShadow: [
-                              BoxShadow(
-                                color: s.shadow.withValues(alpha: 0.25),
-                                offset: const Offset(0, 1),
-                                blurRadius: 3,
-                              ),
-                            ],
                           ),
                         ),
                       ),
@@ -317,7 +305,7 @@ class _SlideSwitchState<T> extends State<SlideSwitch<T>> {
                                     const SizedBox(width: 8),
                                     Flexible(
                                       child: AnimatedDefaultTextStyle(
-                                        duration: const Duration(milliseconds: 200),
+                                        duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
                                         style: t.labelLarge!.copyWith(
                                           color: !widget.enabled
                                               ? s.onSurfaceVariant.withValues(alpha: 0.6)

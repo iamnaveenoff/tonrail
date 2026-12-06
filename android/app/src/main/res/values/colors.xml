@@ -2,5 +2,5 @@
 <resources>
     <color name="ic_launcher_background">#1C1C1B</color>
     <!-- Matches the Flutter splash so launch never flashes. -->
-    <color name="splash_background">#1E1F1F</color>
+    <color name="splash_background">#151E28</color>
 </resources>

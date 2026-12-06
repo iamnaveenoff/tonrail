@@ -10,6 +10,7 @@ import '../widgets/common.dart';
 import '../widgets/headphone_art.dart';
 import '../widgets/noise_field.dart';
 import '../widgets/panel.dart';
+import 'setup_screen.dart';
 
 const momentIcons = <String, IconData>{
   'train': Icons.train_outlined,
@@ -48,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
       bottom: false,
       child: CustomScrollView(
         slivers: [
+          const SliverToBoxAdapter(child: PanelHeader('Listen')),
           SliverToBoxAdapter(child: _Header(c: c)),
           const SliverToBoxAdapter(child: LinkBanner()),
           SliverToBoxAdapter(
@@ -58,18 +60,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        const SizedBox(width: 4),
-                        const Expanded(child: Legend('Noise control')),
-                        if (noise != null && noise.scene.family != NoiseFamily.off)
-                          Legend(
-                            noise.scene.family == NoiseFamily.cancel ? 'Cancelling' : 'Letting sound in',
-                            color: s.primary,
-                          ),
-                        const SizedBox(width: 4),
-                      ],
-                    ),
                     NoiseField(
                       family: family,
                       active: c.isReady,
@@ -92,11 +82,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
                     AnimatedSize(
-                      duration: const Duration(milliseconds: 300),
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 300),
                       curve: Curves.easeOutQuart,
                       alignment: Alignment.topCenter,
                       child: family == NoiseFamily.cancel
-                          ? _CancelDetails(c: c, noise: noise!)
+                          ? Theme(
+                              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                              child: ExpansionTile(
+                                tilePadding: const EdgeInsets.symmetric(horizontal: 8),
+                                title: const Text('Environment & strength'),
+                                subtitle: Text(noise!.scene.label),
+                                children: [_CancelDetails(c: c, noise: noise)],
+                              ),
+                            )
                           : const SizedBox(width: double.infinity),
                     ),
                   ],
@@ -104,6 +104,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
+          const SliverToBoxAdapter(child: _Favorites()),
+          const SliverToBoxAdapter(child: SetupInvitation()),
           SliverToBoxAdapter(
             child: PanelSection(
               legend: 'Moments',
@@ -170,7 +172,92 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Mode name in a fixed cell; changes roll through like a flap, never reflow.
+class _Favorites extends StatelessWidget {
+  const _Favorites();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = HeadsetScope.of(context);
+    final presets = c.allPresets.where((p) => c.isFavoritePreset(p.id)).toList();
+    final moments = c.moments.where((m) => c.isFavoriteMoment(m.id)).toList();
+    return PanelSection(
+      legend: 'Within reach',
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      trailing: TextButton(
+        onPressed: () => showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => const _FavoritePicker(),
+        ),
+        child: const Text('Edit favorites'),
+      ),
+      child: presets.isEmpty && moments.isEmpty
+          ? Text(
+              'Keep your go-to presets and Moments here for one-tap listening.',
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            )
+          : Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final p in presets)
+                  ActionChip(
+                    avatar: Icon(c.activePresetId == p.id ? Icons.check_rounded : Icons.graphic_eq_rounded, size: 18),
+                    label: Text(p.name),
+                    onPressed: c.canEditEq ? () => c.applyPreset(p) : null,
+                  ),
+                for (final m in moments)
+                  ActionChip(
+                    avatar: Icon(momentIcons[m.icon] ?? Icons.tune_rounded, size: 18),
+                    label: Text(m.name),
+                    onPressed: c.canEditEq ? () => c.applyMoment(m) : null,
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+class _FavoritePicker extends StatelessWidget {
+  const _FavoritePicker();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = HeadsetScope.of(context);
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * .7,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: [
+            Text('Your favorites', style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 8),
+            const Text('Star a preset or Moment to put it on Listen.'),
+            const SizedBox(height: 16),
+            for (final p in c.allPresets)
+              CheckboxListTile(
+                title: Text(p.name),
+                subtitle: Text(p.factory ? 'Built-in preset' : 'Your preset'),
+                value: c.isFavoritePreset(p.id),
+                onChanged: (_) => c.toggleFavorite(p.id),
+              ),
+            const Divider(),
+            for (final m in c.moments)
+              CheckboxListTile(
+                title: Text(m.name),
+                subtitle: const Text('Moment'),
+                value: c.isFavoriteMoment(m.id),
+                onChanged: (_) => c.toggleFavorite(m.id, moment: true),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ModeReadout extends StatelessWidget {
   const _ModeReadout({required this.noise, required this.ready});
   final NoiseState? noise;
@@ -191,39 +278,27 @@ class _ModeReadout extends StatelessWidget {
 
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRect(
-          child: SizedBox(
-            height: 40,
-            child: AnimatedSwitcher(
-              duration: reduce ? Duration.zero : const Duration(milliseconds: 360),
-              switchInCurve: Curves.easeOutQuart,
-              switchOutCurve: Curves.easeInQuart,
-              transitionBuilder: (child, anim) => SlideTransition(
-                position: Tween(begin: const Offset(0, 0.6), end: Offset.zero).animate(anim),
-                child: FadeTransition(opacity: anim, child: child),
-              ),
-              child: FittedBox(
-                key: ValueKey(name),
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  textAlign: TextAlign.center,
-                  style: t.headlineMedium?.copyWith(color: scene == null ? s.onSurfaceVariant : s.onSurface),
-                ),
-              ),
+        AnimatedSwitcher(
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 360),
+          switchInCurve: Curves.easeOutQuart,
+          switchOutCurve: Curves.easeInQuart,
+          transitionBuilder: (child, anim) => SlideTransition(
+            position: Tween(begin: const Offset(0, 0.6), end: Offset.zero).animate(anim),
+            child: FadeTransition(opacity: anim, child: child),
+          ),
+          child: Align(
+            key: ValueKey(name),
+            alignment: Alignment.centerLeft,
+            child: Text(
+              name,
+              style: t.headlineLarge?.copyWith(color: scene == null ? s.onSurfaceVariant : s.onSurface),
             ),
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          sub,
-          maxLines: 3,
-          textAlign: TextAlign.center,
-          overflow: TextOverflow.ellipsis,
-          style: t.bodySmall?.copyWith(color: s.onSurfaceVariant, height: 1.3),
-        ),
+        const SizedBox(height: 8),
+        Text(sub, style: t.bodyMedium?.copyWith(color: s.onSurfaceVariant)),
       ],
     );
   }
@@ -272,7 +347,7 @@ class _CancelDetails extends StatelessWidget {
           },
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 260),
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260),
           curve: Curves.easeOutQuart,
           alignment: Alignment.topCenter,
           child: scene.hasStrength
@@ -370,18 +445,18 @@ class _Header extends StatelessWidget {
     final status = c.isReady ? (c.syncing ? 'Syncing' : 'Connected') : (busy ? 'Connecting…' : 'Not connected');
     final battery = c.isReady ? c.battery : null;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: Panel(
-        padding: const EdgeInsets.fromLTRB(12, 14, 6, 14),
+      padding: const EdgeInsets.fromLTRB(24, 0, 16, 24),
+      child: Padding(
+        padding: EdgeInsets.zero,
         child: Row(
           children: [
-            HeadphoneArt(connected: c.isReady, charging: c.isReady && c.charging, width: 132),
+            HeadphoneArt(connected: c.isReady, charging: c.isReady && c.charging, width: 64),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(c.deviceName, style: t.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(c.deviceName, style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 6),
                   Row(
                     children: [
@@ -397,9 +472,11 @@ class _Header extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 8),
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 300),
                     child: battery == null
                         ? Text(
                             key: const ValueKey('nobattery'),
@@ -410,7 +487,7 @@ class _Header extends StatelessWidget {
                             key: const ValueKey('battery'),
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Text('$battery', style: t.headlineMedium?.copyWith(fontFeatures: tabular, height: 1)),
+                              Text('$battery', style: t.titleMedium?.copyWith(fontFeatures: tabular, height: 1)),
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 2, left: 2, right: 10),
                                 child: Text('%', style: t.titleSmall?.copyWith(color: s.onSurfaceVariant)),
@@ -486,7 +563,6 @@ class _MomentKey extends StatelessWidget {
       button: true,
       selected: active,
       label: '${moment.name}: ${noise.label}, ${preset?.name ?? 'Signature'}${moment.gaming ? ', low latency' : ''}',
-      excludeSemantics: true,
       child: Material(
         color: active ? s.surfaceContainerHigh : s.surfaceContainerLow,
         shape: RoundedRectangleBorder(
@@ -518,7 +594,16 @@ class _MomentKey extends StatelessWidget {
                         size: 38,
                       ),
                       const Spacer(),
-                      Detent(on: active, enabled: enabled, size: 8),
+                      IconButton(
+                        tooltip: c.isFavoriteMoment(moment.id)
+                            ? 'Unfavorite ${moment.name}'
+                            : 'Favorite ${moment.name}',
+                        onPressed: () => c.toggleFavorite(moment.id, moment: true),
+                        icon: Icon(
+                          c.isFavoriteMoment(moment.id) ? Icons.star_rounded : Icons.star_border_rounded,
+                          size: 20,
+                        ),
+                      ),
                     ],
                   ),
                   const Spacer(),
