@@ -55,3 +55,6 @@ app.*.map.json
 # OS / editor noise
 Thumbs.db
 desktop.ini
+
+# Local social-post images
+/tonrail-reddit-preview.png
