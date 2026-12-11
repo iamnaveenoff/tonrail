@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
 ### Added
 - Persistent favorites for presets and Moments on Listen.
 - Searchable preset library with All, Yours, and Favorites filters.
